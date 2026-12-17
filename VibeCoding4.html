@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>중앙고등학교 바이브코딩 15시간 강의 대시보드</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap');
+    :root {
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-muted: #f1f5f9;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border-color: #e2e8f0;
+    }
+    html.dark {
+      --bg-app: #0b1120;
+      --bg-card: #111827;
+      --bg-muted: #1e293b;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --border-color: #1f2937;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .card-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .muted-surface {
+      background-color: var(--bg-muted);
+    }
+    .sub-text {
+      color: var(--text-sub);
+    }
+    .prompt-pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: 'Noto Sans KR', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg dark:bg-emerald-600">
+    <i data-lucide="check-circle-2" class="h-4 w-4 text-emerald-400 dark:text-white"></i>
+    <span id="toast-msg">복사되었습니다.</span>
+  </div>
+
+  <div id="prompt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-xl rounded-2xl p-6 shadow-2xl card-surface">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 id="pm-modal-title" class="text-lg font-extrabold">새 프롬프트 추가</h3>
+        <button id="btn-pm-close" type="button" class="rounded-lg p-1.5 sub-text hover:bg-slate-200 dark:hover:bg-slate-800" aria-label="모달 닫기">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+      <div id="pm-error" class="mb-3 hidden rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"></div>
+      <form id="prompt-form" class="space-y-3.5">
+        <input type="hidden" id="pm-id" value="" />
+        <input type="hidden" id="pm-is-builtin" value="false" />
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label for="pm-day" class="mb-1 block text-xs font-bold sub-text">일차</label>
+            <select id="pm-day" class="w-full rounded-xl border px-3 py-2 text-sm card-surface" style="border-color: var(--border-color);">
+              <option value="1">1일차</option>
+              <option value="2">2일차</option>
+              <option value="3">3일차</option>
+              <option value="4">4일차</option>
+              <option value="5">5일차</option>
+            </select>
+          </div>
+          <div>
+            <label for="pm-period" class="mb-1 block text-xs font-bold sub-text">교시</label>
+            <select id="pm-period" class="w-full rounded-xl border px-3 py-2 text-sm card-surface" style="border-color: var(--border-color);">
+              <option value="1교시">1교시</option>
+              <option value="2교시">2교시</option>
+              <option value="3교시">3교시</option>
+            </select>
+          </div>
+          <div>
+            <label for="pm-category" class="mb-1 block text-xs font-bold sub-text">카테고리</label>
+            <select id="pm-category" class="w-full rounded-xl border px-3 py-2 text-sm card-surface" style="border-color: var(--border-color);">
+              <option value="생성">생성</option>
+              <option value="수정">수정</option>
+              <option value="디버깅">디버깅</option>
+              <option value="파이썬">파이썬</option>
+              <option value="프로젝트">프로젝트</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="pm-label" class="mb-1 block text-xs font-bold sub-text">프롬프트 제목</label>
+          <input id="pm-label" type="text" placeholder="예: 시험 범위 요약 카드 추가하기" class="w-full rounded-xl border px-3 py-2 text-sm card-surface" style="border-color: var(--border-color);" />
+        </div>
+        <div>
+          <label for="pm-text" class="mb-1 block text-xs font-bold sub-text">프롬프트 내용</label>
+          <textarea id="pm-text" rows="5" placeholder="학생들이 Copilot Chat에 복사해 붙여넣을 프롬프트를 입력하세요..." class="w-full rounded-xl border px-3 py-2 text-sm leading-relaxed card-surface" style="border-color: var(--border-color);"></textarea>
+        </div>
+        <div>
+          <label for="pm-tip" class="mb-1 block text-xs font-bold sub-text">활용 팁 (선택)</label>
+          <input id="pm-tip" type="text" placeholder="예: 주석 없이 150줄 이내로 출력하도록 안내하세요." class="w-full rounded-xl border px-3 py-2 text-sm card-surface" style="border-color: var(--border-color);" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button id="btn-pm-reset" type="button" class="hidden rounded-xl border border-amber-400 px-3.5 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40">기본값 복원</button>
+          <div class="ml-auto flex items-center gap-2">
+            <button id="btn-pm-cancel" type="button" class="rounded-xl px-4 py-2 text-sm font-semibold muted-surface sub-text hover:opacity-85">취소</button>
+            <button id="btn-pm-save" type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">저장하기</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 border-b backdrop-blur-md card-surface/90" style="border-color: var(--border-color);">
+    <div class="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-teal-500 text-white shadow-sm">
+              <i data-lucide="sparkles" class="h-5 w-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">중앙고등학교</span>
+                <span class="text-xs font-medium sub-text">Ollama + VS Code + GitHub Copilot (Windows CPU 최적화)</span>
+              </div>
+              <h1 class="text-base font-extrabold tracking-tight sm:text-lg">바이브코딩 15시간 마스터 대시보드</h1>
+            </div>
+          </div>
+          <button id="btn-theme" type="button" class="flex h-9 w-9 items-center justify-center rounded-lg border lg:hidden" style="border-color: var(--border-color);" aria-label="테마 전환">
+            <i data-lucide="moon" class="h-4 w-4"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:w-64 sm:flex-none">
+            <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 sub-text"></i>
+            <input id="search-input" type="text" placeholder="주제, 프롬프트, 키워드 검색..." class="w-full rounded-xl border py-2 pl-9 pr-8 text-sm outline-none transition focus:border-indigo-500 card-surface" style="border-color: var(--border-color);" />
+            <button id="btn-clear-search" type="button" class="absolute right-2.5 top-1/2 hidden -translate-y-1/2 sub-text hover:text-indigo-500" aria-label="검색어 지우기">
+              <i data-lucide="x" class="h-4 w-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2.5 rounded-xl px-3 py-1.5 muted-surface">
+            <div class="text-xs font-semibold">진도율 <span id="progress-text" class="text-indigo-600 dark:text-indigo-400">0/15</span></div>
+            <div class="h-2 w-20 overflow-hidden rounded-full bg-slate-300 dark:bg-slate-700">
+              <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-teal-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <button id="btn-theme-desktop" type="button" class="hidden h-9 w-9 items-center justify-center rounded-xl border transition hover:border-indigo-500 lg:flex" style="border-color: var(--border-color);" aria-label="테마 전환">
+            <i data-lucide="moon" class="h-4 w-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav class="mt-3 flex gap-1.5 overflow-x-auto pb-0.5" aria-label="메인 메뉴">
+        <button type="button" data-tab="curriculum" class="nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition">
+          <i data-lucide="book-open" class="h-4 w-4"></i>차시별 강의자료 (15교시)
+        </button>
+        <button type="button" data-tab="setup" class="nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition">
+          <i data-lucide="wrench" class="h-4 w-4"></i>사전 세팅 가이드
+        </button>
+        <button type="button" data-tab="prompts" class="nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition">
+          <i data-lucide="terminal" class="h-4 w-4"></i>프롬프트 라이브러리
+        </button>
+        <button type="button" data-tab="faq" class="nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition">
+          <i data-lucide="life-buoy" class="h-4 w-4"></i>트러블슈팅 &amp; 용어사전
+        </button>
+        <button type="button" data-tab="appendix" class="nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition">
+          <i data-lucide="sparkles" class="h-4 w-4"></i>부록: AI 에이전트 3시간 특강
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div id="search-banner" class="mb-5 hidden items-center justify-between rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-sm dark:border-indigo-900 dark:bg-indigo-950/40">
+      <div><strong id="search-count" class="text-indigo-700 dark:text-indigo-300">0</strong>개의 관련 교시/항목을 찾았습니다.</div>
+      <button id="btn-reset-search" type="button" class="font-semibold text-indigo-700 underline dark:text-indigo-300">검색 초기화</button>
+    </div>
+
+    <section id="view-curriculum" class="space-y-6">
+      <div id="day-selector" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"></div>
+
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <aside class="space-y-3 lg:col-span-4">
+          <div class="rounded-2xl p-4 card-surface">
+            <div class="mb-3 flex items-center justify-between">
+              <h2 id="aside-day-title" class="text-sm font-bold">1일차 교시 선택</h2>
+              <span id="aside-day-badge" class="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-950 dark:text-teal-300">총 3시간</span>
+            </div>
+            <div id="period-list" class="space-y-2"></div>
+          </div>
+
+          <div class="rounded-2xl p-4 card-surface">
+            <h3 class="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider sub-text">
+              <i data-lucide="lightbulb" class="h-3.5 w-3.5 text-amber-500"></i>교사 운영 팁
+            </h3>
+            <p id="day-teacher-tip" class="text-xs leading-relaxed sub-text"></p>
+          </div>
+        </aside>
+
+        <div id="period-detail" class="lg:col-span-8"></div>
+      </div>
+
+      <div id="day-bonus-labs" class="space-y-5 pt-2"></div>
+    </section>
+
+    <section id="view-setup" class="hidden space-y-6"></section>
+    <section id="view-prompts" class="hidden space-y-6"></section>
+    <section id="view-faq" class="hidden space-y-6"></section>
+    <section id="view-appendix" class="hidden space-y-6"></section>
+  </main>
+
+  <script>
+    const COURSE_DATA = [
+      {
+        day: 1,
+        title: "바이브코딩 입문 & 중앙고 대시보드",
+        subtitle: "Copilot Chat(Ollama)으로 첫 웹페이지 만들기",
+        color: "from-indigo-500 to-blue-600",
+        teacherTip: "Windows CPU 환경에서는 한 번에 긴 코드를 시키면 2~3분 이상 걸립니다. Copilot Chat(Ask 모드)에서 Ollama 경량 모델(qwen2.5-coder:3b)을 선택하고 '간결한 최소 코드로' 요청해 대기 시간을 줄이세요. 코드가 생성되는 30~60초 동안 학생들에게 다음 수정 문장을 미리 적거나 생성된 HTML 태그를 눈으로 읽게 하면 50분 수업 흐름이 꽉 찹니다.",
+        periods: [
+          {
+            id: "d1p1",
+            num: "1교시",
+            title: "바이브코딩 이해 & Ollama + GitHub Copilot 첫 만남",
+            duration: "50분",
+            timeline: ["도입 7분: 바이브코딩 원리", "실습1 13분: 첫 HTML 생성", "실습2 12분: 직접 코드 수정", "실습3 13분: 버튼·카운터 추가", "정리 5분: 저장·실행 점검"],
+            goal: "바이브코딩의 4단계(질문 → 생성 → 붙여넣기/저장 → 실행)를 익히고, VS Code Copilot Chat(Ollama)으로 첫 웹페이지를 만든 뒤 직접 HTML/CSS를 한 줄씩 고쳐본다.",
+            analogyTitle: "바이브코딩은 'AI 조수에게 초안 받아 직접 조립하기'",
+            analogyDesc: "GitHub Copilot Chat 창에 로컬 Ollama 모델을 연결하면 유료 결제 없이도 내 PC가 코드를 짜줍니다. 다만 CPU가 생각하는 시간(20~40초) 동안 멍하니 기다리지 않고, 생성된 태그의 뜻(<h1>, <style>, <script>)을 읽으며 직접 값을 바꿔보는 것이 실력입니다.",
+            steps: [
+              "[00~07분] 개념 이해 & 작업 폴더 준비: Windows 바탕화면에 'vibecoding_day1' 폴더를 만들고 VS Code [파일 → 폴더 열기]로 엽니다. 새 파일 'hello.html'을 만들고 파일 탭 옆에 흰 점(저장 안 됨 표시)이 언제 생기고 사라지는지 확인합니다.",
+              "[07~15분] Copilot Chat 연결 확인: 단축키 Ctrl+Alt+I로 Chat 창을 열고 하단 모드가 'Ask'인지, 모델이 로컬 Ollama(qwen2.5-coder:3b)인지 확인합니다. 아래 [프롬프트 1]을 복사해 전송합니다.",
+              "[15~20분] 생성 & 첫 실행: 코드가 생성되는 20~40초 동안 배경색 코드(#0f172a)가 어떤 색일지 예상해 봅니다. 완료되면 코드 위 [복사]를 눌러 hello.html에 붙여넣고 Ctrl+S 저장 후, 탐색기에서 hello.html을 더블클릭해 브라우저로 엽니다.",
+              "[20~30분] 코드 직접 만져보기 (수동 수정 실험): AI에게 묻지 않고 hello.html 코드 안에서 ① <h1> 문구, ② 내 이름, ③ 배경색(#0f172a → #1e293b 또는 #14532d), ④ 글자 크기(font-size)를 직접 수정해 Ctrl+S → 브라우저 F5로 바뀌는 모습을 확인합니다.",
+              "[30~40분] 2차 주문 — 클릭 반응 버튼 추가: 아래 [프롬프트 2]를 Chat에 입력해 '오늘의 각오' 버튼을 추가합니다. 생성된 코드를 덮어쓰기(Ctrl+A → Ctrl+V → Ctrl+S)하고 버튼을 눌러 문구가 바뀌는지 테스트합니다.",
+              "[40~46분] 3차 주문 — 클릭 횟수 카운터 붙이기: 아래 [프롬프트 3]으로 버튼을 누를 때마다 '응원 +1회'처럼 숫자가 올라가도록 조각 코드만 받아 `<script>` 안에 붙여넣어 봅니다.",
+              "[46~50분] 정리 & 짝꿍 확인: F12를 살짝 눌러 Console에 빨간 글씨가 없는지 확인하고, 옆자리 친구 화면과 내 화면의 색깔·문구를 비교하며 1교시를 마무리합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 첫 인사 웹페이지 만들기 (CPU 경량 프롬프트)",
+                category: "생성",
+                text: "hello.html에 넣을 간결한 단일 HTML 코드를 짜줘. 불필요한 주석이나 긴 CSS는 빼고 핵심만 짧게 작성해줘. 화면 가운데에 '중앙고등학교 바이브코딩 시작!' 제목과 '내 이름: [홍길동]'을 띄우고, 배경은 짙은 남색(#0f172a), 글자는 흰색으로 해줘. 생략 없이 전체 코드를 보여줘.",
+                tip: "'불필요한 주석이나 긴 CSS는 빼고 핵심만 짧게'를 넣으면 CPU에서 출력 토큰이 줄어 응답 속도가 훨씬 빨라집니다."
+              },
+              {
+                label: "2단계: '오늘의 각오' 버튼 추가하기",
+                category: "수정",
+                text: "방금 만든 hello.html 코드 아래쪽에 '오늘의 각오' 버튼 1개를 추가해줘. 누르면 화면에 '오늘도 1% 성장!' 문구가 뜨게 간결한 전체 HTML 코드로 다시 써줘.",
+                tip: "첫 파일은 전체가 40~50줄로 짧으므로 전체 코드를 다시 받아 Ctrl+A → Ctrl+V로 덮어쓰는 것이 빠릅니다."
+              },
+              {
+                label: "3단계: 클릭 카운터 조각 코드만 받기",
+                category: "수정",
+                text: "hello.html의 '오늘의 각오' 버튼을 누를 때마다 '누른 횟수: 1회, 2회...'처럼 숫자가 1씩 올라가게 하고 싶어. 전체 코드는 다시 쓰지 말고, 추가해야 할 HTML 1줄과 <script> 코드 부분만 간결하게 알려줘.",
+                tip: "부분 수정 요청은 전체 재출력보다 CPU 대기 시간을 3배 이상 줄여줍니다."
+              }
+            ],
+            checkpoint: "짙은 배경과 내 이름이 보이고, 버튼을 누를 때마다 각오 문구와 클릭 횟수 숫자가 1씩 올라가면 성공!",
+            mistakes: [
+              "코드를 붙여넣은 뒤 Ctrl+S(저장)를 누르지 않아 브라우저 F5를 눌러도 옛날 화면이 나오는 경우 (탭의 흰 점 확인!)",
+              "생성 도중 느리다고 전송 버튼을 연타해 CPU 작업이 겹쳐 멈추는 경우 → 한 번 보내면 완료될 때까지 기다리기",
+              "HTML 파일이 아니라 .txt 파일로 저장해 브라우저가 아닌 메모장으로 열리는 경우 → 파일명 끝 `.html` 확인"
+            ],
+            challenge: "클릭 횟수가 5회가 되면 '열정 만렙!' 문구와 함께 배경색이 바뀌도록 Copilot Chat에 짧은 조각 코드를 요청해 보세요."
+          },
+          {
+            id: "d1p2",
+            num: "2교시",
+            title: "나만의 중앙고 학교생활 대시보드 뼈대 만들기",
+            duration: "50분",
+            timeline: ["도입 7분: 대시보드 설계", "실습1 15분: 3칸 뼈대 생성", "실습2 13분: 실제 시간표·날짜 입력", "실습3 10분: 여백·폰트 다듬기", "정리 5분: 기능 점검"],
+            goal: "시험 D-Day 카운터, 오늘의 목표 체크리스트, 주간 시간표가 들어간 나만의 학교생활 대시보드(index.html)를 만들고 실제 내 시간표 데이터로 채운다.",
+            analogyTitle: "CPU가 빠듯할 땐 '알짜배기 3칸 + 데이터는 내가 직접'",
+            analogyDesc: "AI에게 1교시부터 7교시까지 과목명을 다 채워달라고 하면 출력이 길어져 오래 걸립니다. AI에게는 '깔끔한 3칸 틀'만 시키고, 실제 과목명과 시험 날짜는 내가 직접 코드에 채워 넣는 것이 훨씬 빠르고 정확합니다.",
+            steps: [
+              "[00~07분] 화면 설계 스케치: 공책이나 메모장에 내 대시보드 3영역(상단 시험 D-Day, 왼쪽 오늘 할 일, 오른쪽 주간 시간표)에 들어갈 내 실제 시험 날짜와 오늘 할 일 3가지를 미리 적습니다.",
+              "[07~20분] 1단계 기본 대시보드 생성: VS Code에서 새 파일 'index.html'을 만들고 [프롬프트 1]을 Copilot Chat에 입력합니다. (생성되는 1~2분 동안 내 시험 날짜 YYYY-MM-DD를 확인합니다.)",
+              "[20~27분] 저장 & 첫 테스트: 생성된 코드를 index.html에 붙여넣고 저장 후 브라우저에서 열어 ① 날짜 선택 시 D-Day 숫자가 계산되는지, ② 목표 추가와 체크박스가 작동하는지 확인합니다.",
+              "[27~37분] 내 실제 시간표 직접 채우기: VS Code에서 index.html의 `<table>` 부분을 찾아 월~금 1~5교시 칸에 우리 반 실제 과목(국어, 수학, 영어, 정보 등)을 직접 입력해 봅니다. (AI를 부르지 않아도 3분이면 바꿀 수 있습니다!)",
+              "[37~45분] 2단계 — 시험 이름 & 목표 삭제 버튼 추가: [프롬프트 2]를 입력해 D-Day 옆에 '중간고사/기말고사' 제목을 바꿀 수 있고, 목표 목록 옆에 [삭제] 버튼이 달리도록 조각 코드를 받아 붙입니다.",
+              "[45~50분] 레이아웃 & 반응형 점검: 브라우저 창 크기를 절반으로 줄여보며 글자가 겹치지 않는지 확인하고 저장합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 중앙고 대시보드 3칸 한 번에 만들기 (경량)",
+                category: "생성",
+                text: "index.html에 넣을 고등학생용 학교생활 대시보드 전체 코드를 작성해줘. 외부 라이브러리 없이 간결한 HTML, CSS, JS로 150줄 이내로 깔끔하게 짜줘.\n1) 상단: 시험 D-Day 카운터 (날짜 선택 시 남은 일수 계산)\n2) 왼쪽: 오늘의 목표 입력창, 추가 버튼, 완료 체크박스\n3) 오른쪽: 월~금 1~5교시 시간표 표\n주석 없이 생략 없는 전체 코드를 출력해줘.",
+                tip: "'150줄 이내', '주석 없이' 조건을 주면 Windows CPU 환경에서도 1분 내외로 안정적인 코드가 나옵니다."
+              },
+              {
+                label: "2단계: 목표 삭제 버튼 & D-Day 제목 변경 추가",
+                category: "수정",
+                text: "현재 index.html에 2가지만 추가하고 싶어. 전체 코드는 다시 쓰지 말고 수정할 HTML과 JS 조각만 알려줘.\n1) 각 목표 항목 오른쪽에 [삭제] 버튼 추가\n2) 상단에 시험 이름을 직접 적을 수 있는 작은 입력창(기본값: 2학기 기말고사) 추가",
+                tip: "원래 코드에서 어떤 함수만 고치면 되는지 조각으로 받으면 15초 안에 수정할 수 있습니다."
+              },
+              {
+                label: "3단계: 시간표 오늘 요일 강조 스타일",
+                category: "수정",
+                text: "index.html 시간표에서 오늘 요일에 해당하는 열(column)의 배경색을 연한 하늘색으로 강조하는 짧은 JS 코드 조각만 알려줘.",
+                tip: "`new Date().getDay()`를 활용하는 간단한 로직을 배울 수 있습니다."
+              }
+            ],
+            checkpoint: "D-Day 날짜 변경 시 남은 일수가 바뀌고, 오늘의 목표 추가/체크/삭제가 작동하며, 내 실제 과목이 담긴 시간표가 보이면 성공!",
+            mistakes: [
+              "한 번에 7교시×5일 시간표 과목까지 다 채워달라고 해서 AI 출력이 250줄을 넘기며 느려지는 경우",
+              "HTML `<table>`의 `<tr>`(행)과 `<td>`(칸) 개수가 맞지 않아 시간표가 한쪽으로 밀리는 경우",
+              "D-Day 날짜를 과거 날짜로 선택했을 때 '-3일'처럼 나오는 것을 오류로 착각하는 경우"
+            ],
+            challenge: "시간표 아래에 '오늘 급식 메뉴' 또는 '내가 좋아하는 명언 1줄' 카드를 HTML로 직접 추가해 꾸며 보세요."
+          },
+          {
+            id: "d1p3",
+            num: "3교시",
+            title: "대화형 수정으로 대시보드 업그레이드 & 저장 기능",
+            duration: "50분",
+            timeline: ["도입 7분: 부분 수정 전략", "실습1 13분: 다크모드 붙이기", "실습2 15분: 시간표 메모·저장", "실습3 10분: 짝꿍 상호 피드백", "정리 5분: 1일차 회고"],
+            goal: "전체 코드를 다시 생성하지 않고 필요한 CSS/JS 조각만 받아 다크모드, 시간표 클릭 수정, 브라우저 저장(localStorage)까지 단계적으로 업그레이드한다.",
+            analogyTitle: "수정은 '통째로 새로 짓기'가 아니라 '부품 교체하기'",
+            analogyDesc: "방 문고리가 고장 났을 때 집을 새로 짓지 않듯, 기능이 늘어날수록 '이 부분 CSS와 JS 함수만 알려줘'라고 시켜야 CPU 대기 시간도 10초대로 줄고 기존 코드가 망가지지 않습니다.",
+            steps: [
+              "[00~07분] 부분 수정의 3가지 위치 파악: index.html을 열고 ① `<style>` 안(디자인), ② `<body>` 안(화면 요소), ③ `<script>` 맨 아래(동작) 세 구역이 어디에 있는지 눈으로 짚어봅니다.",
+              "[07~18분] 실습 1 — 다크모드 버튼 추가: [프롬프트 1]을 입력해 다크모드 버튼 HTML 1줄, CSS 클래스 5줄, JS 함수 3줄을 받아 각각 알맞은 구역에 끼워 넣습니다. 저장 후 버튼을 눌러 낮/밤 테마가 바뀌는지 확인합니다.",
+              "[18~30분] 실습 2 — 시간표 칸 클릭해 과목 바꾸기: [프롬프트 2]를 입력해 시간표 칸(`td`)을 클릭하면 바로 과목명을 고칠 수 있는 JS 코드를 받아 `<script>` 맨 아래에 추가합니다.",
+              "[30~40분] 실습 3 — 새로고침해도 목표가 안 사라지게 저장하기: [프롬프트 3]을 입력해 오늘의 목표를 `localStorage`에 저장하는 코드를 추가합니다. 할 일 2개를 적고 F5를 눌러 그대로 남아있는지 검증합니다.",
+              "[40~46분] 짝꿍 데모 & 코드 비교: 옆자리 친구의 대시보드를 직접 클릭해 보고, 서로 가장 마음에 드는 디자인이나 기능 1가지를 칭찬합니다.",
+              "[46~50분] 1일차 정리: 완성된 index.html을 바탕화면 폴더에 잘 보관하고, 내일(2일차) 만들 미니 게임 아이디어를 한 줄 메모합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 다크모드 기능만 빠르게 추가하기",
+                category: "수정",
+                text: "현재 index.html에 다크모드 전환 버튼만 추가하고 싶어. 전체 코드를 다 다시 쓰지 말고, 추가해야 할 버튼 HTML 1줄과 CSS/JS 코드 조각만 간결하게 알려줘.",
+                tip: "전체 재출력 대신 '추가할 코드 조각만 알려줘' 방식을 쓰면 CPU 대기 시간을 1/3 이하로 줄일 수 있습니다."
+              },
+              {
+                label: "2단계: 시간표 칸 클릭 메모 기능",
+                category: "수정",
+                text: "index.html 시간표의 각 칸(td)을 클릭하면 과목명을 입력해서 칸 안에 표시할 수 있는 JS 코드 부분만 간결하게 작성해줘. (contentEditable 또는 간단한 input 활용)",
+                tip: "어디에 넣을지 헷갈리면 Chat에 'script 태그 맨 아래에 붙이면 되나요?'라고 짧게 물어보세요."
+              },
+              {
+                label: "3단계: 목표 목록 localStorage 저장 붙이기",
+                category: "수정",
+                text: "index.html의 오늘의 목표 목록이 F5 새로고침을 해도 사라지지 않게 localStorage에 저장하고 불러오는 JS 코드 조각만 짧게 알려줘.",
+                tip: "3일차에 자세히 배울 `localStorage`를 1일차 마지막에 맛보기로 먼저 연결해 봅니다."
+              }
+            ],
+            checkpoint: "다크모드 전환이 작동하고, 시간표 칸 클릭 수정이 되며, F5를 눌러도 목표 목록이 유지되면 1일차 완벽 클리어!",
+            mistakes: [
+              "JS 코드 조각을 `<script>` 태그 바깥(`</body>` 아래 등)에 붙여넣어 코드 글자가 화면에 그대로 출력되는 경우",
+              "CSS 코드를 `<style>` 바깥에 붙여넣어 디자인이 깨지는 경우",
+              "다크모드 배경만 어둡게 하고 글자색(`color`)을 밝게 안 바꿔서 글씨가 안 보이는 경우"
+            ],
+            challenge: "Copilot Free 무료 할당량이 남아 있다면 같은 프롬프트를 클라우드 모델과 로컬 Ollama에 각각 넣어 속도·품질 차이를 비교해 보세요."
+          }
+        ]
+      },
+      {
+        day: 2,
+        title: "규칙을 말로 설계하는 미니 게임",
+        subtitle: "명확한 조건 지시 & F12 디버깅 마스터",
+        color: "from-violet-500 to-purple-600",
+        teacherTip: "CPU 환경에서는 게임 코드가 너무 길어지지 않도록 '단순하고 명확한 규칙 5줄'로 설계하게 하세요. 2교시에는 일부러 에러를 내고 F12 콘솔로 고쳐보는 '의도적 버그 훈련'을 넣으면 학생들이 에러를 두려워하지 않고 50분 동안 몰입합니다.",
+        periods: [
+          {
+            id: "d2p1",
+            num: "1교시",
+            title: "5줄 게임 기획서로 AI 길들이기",
+            duration: "50분",
+            timeline: ["도입 8분: 나쁜/좋은 기획 비교", "실습1 12분: 5줄 기획서 작성", "실습2 15분: 게임 프로토타입 생성", "실습3 10분: 난이도·시간 수치 튜닝", "정리 5분: 3판 플레이 점검"],
+            goal: "AI가 한 번에 정확한 게임을 만들도록 목표, 조작법, 점수 규칙, 종료 조건, 재시작 방법을 5줄로 설계해 생성하고 직접 수치(난이도)를 튜닝한다.",
+            analogyTitle: "한 번에 성공해야 기다림이 줄어든다",
+            analogyDesc: "CPU가 느릴수록 '일단 대충 만들어줘'라고 시켰다가 5번 고치는 것보다, 처음에 ① 목표 ② 조작 ③ 점수 ④ 종료 ⑤ 재시작 5줄 규칙을 또박또박 적어서 한 번에 제대로 뽑아내는 것이 훨씬 빠릅니다.",
+            steps: [
+              "[00~08분] 기획서 비교: '재밌는 게임 만들어줘'(나쁜 예)와 '5줄 규칙 기획서'(좋은 예)의 차이를 보고, 오늘 만들 게임(반응속도 테스트 또는 영단어 타자 게임) 중 1가지를 선택합니다.",
+              "[08~18분] 5줄 게임 기획서 직접 쓰기: 노트에 ① 게임 목표 ② 조작 방법 ③ 점수 계산 ④ 반칙/게임오버 조건 ⑤ 다시 시작 방법을 5줄로 씁니다. (나만의 보너스 규칙 1줄도 추가!)",
+              "[18~30분] 1단계 프로토타입 생성: 새 폴더 'vibecoding_day2'에 'reaction_game.html'(또는 'typing_game.html')을 만들고 [프롬프트 1] 또는 [프롬프트 2]를 입력해 생성합니다.",
+              "[30~38분] 저장 및 3판 플레이: 코드를 저장하고 브라우저에서 최소 3판 연속 플레이해 보며 시작 → 대기 → 클릭/입력 → 결과 → 재시작 흐름이 끊기지 않는지 체크합니다.",
+              "[38~45분] 코드 속 숫자 직접 튜닝하기: VS Code에서 랜덤 대기 시간(예: `2000`, `4000`ms)이나 단어 목록 배열을 직접 찾아 내 입맛대로 숫자와 단어를 바꿔 봅니다.",
+              "[45~50분] 2단계 — 난이도 선택 버튼 추가: 아래 [프롬프트 3]으로 '쉬움 / 보통 / 어려움' 난이도 버튼 조각 코드를 받아 적용해 봅니다."
+            ],
+            prompts: [
+              {
+                label: "1단계(A): 반응속도 테스트 게임 생성 (경량)",
+                category: "생성",
+                text: "reaction_game.html에 넣을 반응속도 테스트 게임 단일 HTML 코드를 간결하게 짜줘. 주석은 빼고 120줄 이내로 작성해줘.\n규칙:\n1) '시작' 클릭 시 빨간 화면 대기\n2) 2~4초 랜덤 후 초록 화면 전환\n3) 초록색일 때 클릭하면 반응속도(ms) 표시\n4) 빨간색일 때 누르면 '반칙!' 표시 후 재시작\n5) 최근 5회 평균 속도 표시",
+                tip: "반응속도 게임은 코드가 짧아 3B 로컬 모델에서도 1분 내외로 빠르게 완성됩니다."
+              },
+              {
+                label: "1단계(B): 영단어 타자 게임 생성 (대안)",
+                category: "생성",
+                text: "typing_game.html에 넣을 영단어 타자 게임 단일 HTML 코드를 130줄 이내로 간결하게 짜줘. 기본 영단어 10개가 하나씩 나타나고, 입력창에 정확히 입력 후 엔터를 치면 +10점, 틀리면 하트 1개 감소(총 3개). 하트 0이면 게임 오버와 점수 표시.",
+                tip: "단어 수를 10~15개로 제한하면 코드 길이가 짧아져 CPU 생성 속도가 빨라집니다."
+              },
+              {
+                label: "2단계: 쉬움/보통/어려움 난이도 버튼 추가",
+                category: "수정",
+                text: "내 게임 상단에 [쉬움] [보통] [어려움] 난이도 선택 버튼 3개를 넣고 싶어. 전체 코드는 다시 쓰지 말고, 난이도에 따라 대기시간(또는 제한시간) 변수를 바꾸는 HTML/JS 조각만 간결하게 알려줘.",
+                tip: "게임 핵심 변수 1~2개만 바꾸는 방식이라 매우 가볍고 이해하기 쉽습니다."
+              }
+            ],
+            checkpoint: "게임 시작 → 플레이 → 점수/결과 확인 → 다시 시작의 4단계가 끊김 없이 돌아가고 난이도 조절이 동작하면 성공!",
+            mistakes: [
+              "'화려한 3D 그래픽과 배경음악 넣어줘'처럼 무거운 요청을 해서 코드가 500줄 넘어가며 중간에 끊기는 경우",
+              "빨간 화면에서 반칙을 눌렀는데 백그라운드 타이머(`setTimeout`)가 취소되지 않아 나중에 갑자기 초록 화면으로 바뀌는 버그 (2교시에서 바로 고칩니다!)",
+              "타자 게임에서 대소문자 구분 때문에 정답이 오답 처리되는 경우"
+            ],
+            challenge: "영단어 타자 게임에 내가 외워야 할 이번 시험 범위 영단어 10개를 직접 배열에 입력해 나만의 암기 게임으로 바꿔 보세요."
+          },
+          {
+            id: "d2p2",
+            num: "2교시",
+            title: "오류 잡기! F12 콘솔 디버깅 루프 훈련",
+            duration: "50분",
+            timeline: ["도입 8분: F12 콘솔 읽는 법", "실습1 14분: 의도적 버그 심고 고치기", "실습2 15분: 논리 버그(타이머) 잡기", "실습3 8분: 모바일·좁은 화면 테스트", "정리 5분: 디버깅 3원칙"],
+            goal: "일부러 만든 문법 오류와 실제 게임 속 논리 오류(타이머 중첩, 점수 초기화 누락)를 F12 Console로 진단하고 Copilot Chat에 조각 수정을 요청해 해결한다.",
+            analogyTitle: "증상만 정확히 말하면 처방은 10초",
+            analogyDesc: "에러가 났을 때 파일을 지우고 처음부터 다시 생성하면 또 1~2분을 기다려야 합니다. F12 콘솔의 빨간 에러 1줄만 복사해서 '이 에러 원인과 고칠 한 줄만 알려줘'라고 물으면 CPU도 10초 만에 정확한 처방을 내립니다.",
+            steps: [
+              "[00~08분] F12 개발자 도구 탐험: 브라우저에서 게임 파일을 열고 F12 → 상단 'Console' 탭을 엽니다. 직접 콘솔 입력창(`>`)에 `1+1`이나 `console.log('안녕')`을 쳐서 콘솔이 어떻게 동작하는지 익힙니다.",
+              "[08~20분] 훈련 1 — 의도적 오타 버그 심고 복구하기: VS Code에서 게임 코드의 중괄호 `}` 하나를 지우거나 함수 이름 글자 1개를 틀리게 고쳐 저장한 뒤 F5를 누릅니다. Console에 뜬 빨간 에러(`Uncaught SyntaxError` 또는 `ReferenceError`)와 줄 번호를 확인합니다.",
+              "[20~27분] AI에게 10초 처방 받기: 뜬 빨간 에러 1줄을 복사해 아래 [프롬프트 1]에 붙여넣고 Copilot Chat에 묻습니다. AI가 짚어준 줄을 원래대로 복구해 빨간 에러가 사라지는지 확인합니다.",
+              "[27~39분] 훈련 2 — 게임 속 숨은 논리 버그 잡기: 게임에서 '반칙 후 재시작'이나 '다시 시작'을 빠르게 연속 클릭해 봅니다. 이전 타이머가 겹치거나 점수가 초기화되지 않는 논리 버그를 찾아 [프롬프트 2]로 `clearTimeout` 또는 초기화 코드를 받아 고칩니다.",
+              "[39~45분] 훈련 3 — 방어 코드(빈 입력/연타 방지) 넣기: 타자 게임이라면 빈 칸으로 엔터를 쳐도 하트가 깎이지 않게, 반응속도 게임이라면 '시작' 버튼을 두 번 누르지 못하게 [프롬프트 3]으로 방어 코드를 추가합니다.",
+              "[45~50분] 디버깅 3원칙 정리: ① F12 콘솔 먼저 보기 ② 에러 1줄만 복사해 묻기 ③ 전체 재작성 대신 고칠 줄만 받기 원칙을 확인합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: F12 콘솔 빨간 에러 빠르게 고치기",
+                category: "디버깅",
+                text: "브라우저 F12 콘솔에 아래 오류가 떴어. 전체 코드는 다시 쓰지 말고, 원인 1줄 설명과 고쳐야 할 코드 부분만 짧게 알려줘.\n\n오류 내용:\n[여기에 F12 콘솔 빨간 글씨 붙여넣기]",
+                tip: "'전체 코드는 다시 쓰지 말고'를 넣으면 CPU가 몇 초 만에 핵심 수정 코드만 짚어줍니다."
+              },
+              {
+                label: "2단계: 논리 버그(타이머 겹침/점수 초기화) 수정",
+                category: "디버깅",
+                text: "에러는 없는데 [게임을 다시 시작하거나 반칙 후 재시작할 때 이전 타이머가 남아서 화면이 갑자기 바뀌거나 점수가 초기화되지 않아]. clearTimeout이나 상태 초기화 코드 어느 부분만 고치면 되는지 짧게 알려줘.",
+                tip: "'기대한 동작'과 '실제 동작'을 1문장으로 비교해 적으면 정확도가 올라갑니다."
+              },
+              {
+                label: "3단계: 버튼 연타·빈 입력 방지 코드 추가",
+                category: "디버깅",
+                text: "내 게임에서 시작 버튼을 연속 클릭하거나 빈 입력창에서 엔터를 눌렀을 때 오작동하지 않게 막는 방어용 JS if문 3~5줄만 어디에 넣어야 하는지 알려줘.",
+                tip: "예외 상황을 막는 '방어 코딩'은 실제 서비스 품질을 좌우하는 핵심 습관입니다."
+              }
+            ],
+            checkpoint: "의도적 에러를 F12 콘솔에서 찾아 복구했고, 연속 클릭/초기화 버그를 고쳐 안정적으로 돌아가면 성공!",
+            mistakes: [
+              "오류가 났을 때 파일을 통째로 지우고 처음부터 다시 생성하느라 시간을 다 쓰는 경우",
+              "F12 콘솔의 에러 메시지를 안 보고 '그냥 안 돼요'라고만 AI에게 물어봐서 엉뚱한 답을 받는 경우",
+              "코드를 고친 뒤 Ctrl+S를 안 누르거나 브라우저 F5를 안 눌러서 안 고쳐진 줄 아는 경우"
+            ],
+            challenge: "일부러 HTML에 없는 잘못된 id 이름을 코드에 적어본 뒤 Console에 뜨는 `Cannot read properties of null` 오류를 직접 보고 원인을 설명해 보세요."
+          },
+          {
+            id: "d2p3",
+            num: "3교시",
+            title: "재미 요소 추가 & 짝꿍 상호 토너먼트",
+            duration: "50분",
+            timeline: ["도입 7분: 타격감·보상 설계", "실습1 15분: 최고기록·등급 배지", "실습2 10분: 시각·효과음 피드백", "실습3 13분: 짝꿍 토너먼트 & 버그 찾기", "정리 5분: 피드백 반영"],
+            goal: "최고 점수 저장(localStorage), 등급 배지, 시각적 반짝임(또는 무음 PC용 Web Audio 효과음)을 추가해 게임을 완성하고, 짝꿍과 토너먼트를 하며 피드백을 반영한다.",
+            analogyTitle: "가벼운 코드로도 충분한 '손맛'과 '경쟁심'",
+            analogyDesc: "무거운 이미지나 mp3 파일이 없어도, 'SS급 번개손!' 등급 배지와 금색 테두리 반짝임, 그리고 브라우저 내장 Web Audio의 짧은 '삐!' 소리 5줄만 있으면 학교 PC에서도 짜릿한 게임이 됩니다.",
+            steps: [
+              "[00~07분] 보상 요소 기획: 최고 기록(Best Score) 기준과 내 게임에 어울리는 재미있는 등급 이름 3단계(예: SS급 번개손 / A급 고수 / B급 새싹)를 정합니다.",
+              "[07~20분] 실습 1 — 최고 기록 & 등급 배지 추가: [프롬프트 1]을 입력해 `localStorage` 최고 기록 저장과 등급 배지 JS 조각 코드를 받아 추가합니다. 저장 후 일부러 좋은 점수를 내고 F5를 눌러 최고 기록이 유지되는지 확인합니다.",
+              "[20~30분] 실습 2 — 신기록 축하 효과(반짝임 또는 효과음): [프롬프트 2]로 신기록 시 결과 박스가 금색으로 반짝이는 CSS/JS 5줄을 추가합니다. (스피커가 있는 PC라면 [프롬프트 3]의 Web Audio 5줄도 도전!)",
+              "[30~42분] 짝꿍 상호 토너먼트 & QA 테스트: 옆자리 친구와 자리를 바꿔 3판씩 플레이하며 ① 최고 기록 깨기 대결을 하고 ② '이 버튼 위치가 헷갈려', '글자가 더 컸으면' 같은 피드백 1개씩을 메모장에 적어줍니다.",
+              "[42~50분] 피드백 1건 즉시 반영 & 완성: 짝꿍이 준 개선점 1가지를 직접 코드나 Copilot Chat으로 수정해 최종본을 저장합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 최고 기록 & 등급 배지 추가 (조각 코드)",
+                category: "수정",
+                text: "내 게임에 최고 기록(Best Score)을 localStorage에 저장하는 기능과, 점수에 따라 'SS급 번개손 / A급 우수 / B급 보통' 등급 텍스트를 띄우는 JS 코드 부분만 간결하게 짜줘. 전체 코드는 생략하고 추가할 부분만 알려줘.",
+                tip: "조각 코드로 받아 넣으면 CPU 대기 없이 20초 내외로 기능을 추가할 수 있습니다."
+              },
+              {
+                label: "2단계: 신기록 갱신 시 금색 반짝임 효과",
+                category: "수정",
+                text: "최고 기록을 갱신했을 때 결과 박스가 0.5초간 금색 테두리로 반짝이는 CSS 클래스와 JS 코드 5줄만 알려줘.",
+                tip: "사운드 대신 시각 효과를 쓰면 스피커 없는 학교 PC에서도 모두가 효과를 체감합니다."
+              },
+              {
+                label: "3단계: mp3 파일 없이 Web Audio '삐' 효과음 내기",
+                category: "수정",
+                text: "외부 mp3 파일 없이 브라우저 기본 AudioContext로 0.1초짜리 짧은 '삐' 효과음을 내는 JS 함수 6줄만 간결하게 알려줘.",
+                tip: "외부 파일 경로 오류 없이 100% 브라우저에서 소리를 낼 수 있는 깔끔한 방법입니다."
+              }
+            ],
+            checkpoint: "최고 기록이 F5 새로고침 후에도 유지되고, 등급 배지와 축하 효과가 뜨며, 짝꿍 피드백 1건을 반영했다면 2일차 미션 완료!",
+            mistakes: [
+              "존재하지 않는 `sound.mp3` 파일 경로를 코드에 넣어서 소리가 안 나는 경우",
+              "반응속도 게임(ms는 숫자가 작을수록 최고 기록)인데 점수가 클수록 최고 기록(`>`)으로 잘못 비교하는 경우",
+              "localStorage에서 꺼낸 문자열('250')을 숫자(`Number(...)`)로 바꾸지 않고 비교해 이상하게 동작하는 경우"
+            ],
+            challenge: "최근 5회 기록을 작은 표나 리스트로 아래에 누적해서 보여주는 기능을 추가해 보세요."
+          }
+        ]
+      },
+      {
+        day: 3,
+        title: "학생 생활 밀착형 학습 도우미",
+        subtitle: "기능 분해 프롬프팅 & localStorage 저장",
+        color: "from-emerald-500 to-teal-600",
+        teacherTip: "3일차 앱은 코드량이 많아 CPU에서 한 번에 생성하면 3분 이상 걸릴 수 있습니다. 반드시 1교시 화면 뼈대 → 2교시 타이머·저장 JS → 3교시 통계·커스터마이징 순서로 쪼개어 진행하고, 각 교시마다 직접 id 연결과 예외 상황을 테스트하게 하세요.",
+        periods: [
+          {
+            id: "d3p1",
+            num: "1교시",
+            title: "큰 앱을 3단계로 쪼개기 & 화면 뼈대 만들기",
+            duration: "50분",
+            timeline: ["도입 8분: 기능 분해 전략", "실습1 15분: 2단 카드 뼈대 생성", "실습2 12분: id 이름표 확인·수정", "실습3 10분: 디자인·모바일 정돈", "정리 5분: 2교시 연결 준비"],
+            goal: "복잡한 '포모도로 공부 타이머 + 과목별 할 일 앱'을 3단계로 분해하고, 먼저 가볍고 튼튼한 HTML/CSS 화면 뼈대(study_planner.html)를 완성한다.",
+            analogyTitle: "CPU를 배려하는 '3단계 분할 주문'",
+            analogyDesc: "음식도 코스 요리로 하나씩 시키면 금방 나오듯, 1교시에는 HTML/CSS 화면 뼈대만, 2교시에는 타이머와 저장 JS만 따로 시키면 느린 CPU에서도 막힘없이 튼튼한 앱이 완성됩니다.",
+            steps: [
+              "[00~08분] 기능 분해 설계: '공부 타이머 + 할 일 목록 + 통계'를 한 번에 시키면 왜 안 되는지 이해하고, 1교시(뼈대) → 2교시(동작/저장) → 3교시(통계/꾸미기) 3단계 계획을 확인합니다.",
+              "[08~20분] 1단계 UI 뼈대 생성: 새 폴더 'vibecoding_day3'에 'study_planner.html'을 만들고 [프롬프트 1]을 Copilot Chat에 입력합니다. (생성되는 1분 동안 오늘 내가 공부할 과목 4개와 할 일 3가지를 미리 적어둡니다.)",
+              "[20~28분] 저장 & 화면 확인: 붙여넣고 저장 후 브라우저에서 왼쪽 타이머 카드와 오른쪽 할 일 카드가 2단으로 예쁘게 나뉘어 보이는지 확인합니다.",
+              "[28~38분] 코드 속 `id` 이름표 지도 만들기: VS Code에서 `<button id=...>`와 `<input id=...>`의 `id` 이름들을 노트에 적어봅니다. (2교시에서 JS를 연결할 때 이 이름표가 1글자라도 다르면 작동하지 않기 때문입니다!)",
+              "[38~45분] 내 취향대로 스타일 다듬기: [프롬프트 2] 또는 직접 CSS 수정을 통해 버튼 호버(마우스 올렸을 때) 색상, 카드 둥글기, 포인트 컬러를 내 학교/취향 색으로 바꿉니다.",
+              "[45~50분] 창 크기 축소 테스트: 브라우저 창을 스마트폰 폭처럼 좁혔을 때 왼쪽·오른쪽 카드가 세로로 자연스럽게 내려오는지 확인합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 학습 플래너 UI 뼈대만 만들기",
+                category: "생성",
+                text: "study_planner.html에 넣을 HTML과 CSS 뼈대만 100줄 이내로 간결하게 짜줘. JS 기능은 다음 단계에 넣을 거니까 아직 짜지 마.\n구성:\n- 제목: '나의 집중 스터디 플래너'\n- 왼쪽 카드: 25:00 타이머 숫자와 [공부 25분] [휴식 5분] [시작] [일시정지] [리셋] 버튼\n- 오른쪽 카드: 과목 선택(국어/영어/수학/탐구), 할 일 입력창, 추가 버튼, 목록 영역\n깔끔한 2단 카드 레이아웃으로 작성해줘.",
+                tip: "'JS 기능은 아직 짜지 마'라고 제한하면 HTML/CSS만 아주 빠르고 예쁘게 나옵니다."
+              },
+              {
+                label: "2단계: 모바일 세로 정렬 & 버튼 호버 효과 추가",
+                category: "수정",
+                text: "study_planner.html의 <style> 안에만 넣을 CSS 10줄을 알려줘. 화면 폭이 768px 이하로 좁아지면 2단 카드가 세로 1단으로 쌓이고, 모든 버튼에 마우스를 올리면 살짝 진해지는 효과를 넣고 싶어.",
+                tip: "CSS만 따로 다듬으면 10초 안에 레이아웃 완성도가 크게 올라갑니다."
+              }
+            ],
+            checkpoint: "왼쪽 타이머 카드와 오른쪽 할 일 카드가 깔끔하게 정렬되고, 주요 버튼/입력창의 id 이름표를 파악했다면 1단계 성공!",
+            mistakes: [
+              "1단계부터 타이머, 저장, 그래프까지 다 달라고 해서 코드가 300줄을 넘기며 CPU가 멈추는 경우",
+              "버튼이나 입력창에 `id` 속성이 빠져 있어 2교시 JS 연결 시 헷갈리는 경우",
+              "화면 폭을 좁혔을 때 고정 너비(`width: 500px`) 때문에 오른쪽 카드가 잘려 보이는 경우"
+            ],
+            challenge: "과목 선택 `<select>` 옵션에 내가 실제로 듣는 과목(예: 정보, 한국사, 물리)을 직접 추가해 보세요."
+          },
+          {
+            id: "d3p2",
+            num: "2교시",
+            title: "타이머 작동 & localStorage 데이터 저장",
+            duration: "50분",
+            timeline: ["도입 7분: localStorage 원리", "실습1 15분: 타이머 JS 연결", "실습2 15분: 할 일·저장 JS 연결", "실습3 8분: F12 Application 확인", "정리 5분: 새로고침 검증"],
+            goal: "1초씩 줄어드는 포모도로 타이머 JS와, 새로고침(F5)을 해도 할 일이 사라지지 않는 localStorage 저장 기능을 단계별로 연결하고 F12로 저장 데이터를 직접 확인한다.",
+            analogyTitle: "localStorage는 '브라우저 속 개인 사물함'",
+            analogyDesc: "일반 자바스크립트 변수는 새로고침하면 날아가지만, `localStorage`는 내 PC 브라우저 안의 사물함이라서 창을 껐다 다시 켜도 어제 적어둔 할 일이 JSON 문자열 형태로 그대로 남아 있습니다.",
+            steps: [
+              "[00~07분] localStorage 원리 이해: `setItem`, `getItem`, `JSON.stringify`, `JSON.parse` 4가지 키워드가 '사물함에 넣고 꺼내기'라는 것을 그림으로 이해합니다.",
+              "[07~20분] 실습 1 — 타이머 JS 연결: study_planner.html을 열어둔 상태에서 [프롬프트 1]을 입력해 타이머용 `<script>` 코드만 받아 `</body>` 바로 위에 붙여넣습니다.",
+              "[20~25분] 타이머 테스트: [공부 25분], [휴식 5분], [시작], [일시정지], [리셋]을 눌러 1초씩 줄어드는지 확인하고, [시작]을 두 번 눌렀을 때 속도가 2배 빨라지지 않는지 테스트합니다.",
+              "[25~37분] 실습 2 — 할 일 추가·체크·삭제 + localStorage 저장: [프롬프트 2]를 입력해 할 일 관리 JS 코드를 받아 `<script>` 아래쪽에 이어 붙입니다.",
+              "[37~44분] F12로 사물함 열어보기: 할 일을 2개 추가한 뒤 F12 → [Application] 탭 → [Local Storage] 메뉴를 열어 실제로 내가 적은 글자가 저장되어 있는지 눈으로 확인하고, F5를 눌러 복원되는지 검증합니다.",
+              "[44~50분] 1분 테스트 모드 팁: 25분 기다리지 않고 종료 알림을 확인해 보려면 코드에서 `25 * 60`을 잠깐 `5`초로 고쳐 00:00 종료 문구를 테스트한 뒤 다시 `25 * 60`으로 복구합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 타이머 동작 JS 코드만 받기",
+                category: "수정",
+                text: "위 study_planner.html의 타이머 버튼([공부 25분], [휴식 5분], [시작], [일시정지], [리셋])이 작동하도록 </body> 위에 넣을 간결한 <script> 코드만 작성해줘. 중복 클릭 방지(이미 실행 중이면 무시)와 00:00 종료 시 화면 내 축하 문구 표시를 넣어줘. (HTML/CSS는 다시 쓰지 마)",
+                tip: "'HTML/CSS는 다시 쓰지 마'를 넣으면 15~20초 만에 JS 코드만 깔끔하게 받을 수 있습니다."
+              },
+              {
+                label: "2단계: 할 일 목록 & localStorage 저장 JS 추가",
+                category: "수정",
+                text: "study_planner.html에서 과목과 할 일을 추가, 완료 체크(취소선), 삭제하고 이 목록을 localStorage에 JSON으로 자동 저장해서 F5 새로고침해도 복원되는 JS 코드 부분만 간결하게 짜줘. 기존 타이머 변수와 이름이 겹치지 않게 해줘.",
+                tip: "저장 후에는 반드시 F5를 눌러 실제로 복원되는지 확인해야 합니다."
+              },
+              {
+                label: "3단계: 엔터키로 할 일 바로 추가하기",
+                category: "수정",
+                text: "할 일 입력창에서 마우스로 '추가' 버튼을 누르지 않고 키보드 Enter 키만 눌러도 할 일이 추가되게 하는 짧은 JS 이벤트 코드 4줄만 알려줘.",
+                tip: "작은 편의 기능 하나가 앱의 사용감을 크게 높여줍니다."
+              }
+            ],
+            checkpoint: "타이머가 1초씩 정상 감소하고(연타해도 2배속 안 됨), 할 일을 적은 뒤 F5를 눌러도 F12 Local Storage와 화면에 그대로 남아 있으면 성공!",
+            mistakes: [
+              "HTML의 버튼 `id` 이름과 JS의 `getElementById` 이름이 달라 버튼이 안 눌리는 경우 → Copilot Chat에 'HTML id와 맞춰줘' 요청",
+              "타이머 [시작] 버튼을 여러 번 누를 때 `setInterval`이 겹쳐 숫자가 1초에 2~3씩 떨어지는 경우",
+              "localStorage에 배열을 넣을 때 `JSON.stringify`를 빼먹어서 `[object Object]`로 저장되는 경우"
+            ],
+            challenge: "공부 시간을 25분 대신 50분(집중 모드)으로 바꿀 수 있는 버튼 1개를 HTML과 JS에 직접 추가해 보세요."
+          },
+          {
+            id: "d3p3",
+            num: "3교시",
+            title: "나만의 커스터마이징 (통계 막대 & 동기부여)",
+            duration: "50분",
+            timeline: ["도입 7분: 데이터 시각화 아이디어", "실습1 15분: 과목별 진행률 막대", "실습2 13분: 응원 문구 & 초기화", "실습3 10분: 0개 예외 테스트 & 꾸미기", "정리 5분: 자습 활용 계획"],
+            goal: "외부 차트 라이브러리 없이 순수 CSS로 과목별 완료율 막대 그래프를 만들고, 응원 문구·초기화·예외 처리까지 완성해 실제 자습용 앱으로 다듬는다.",
+            analogyTitle: "내 공부 습관에 맞는 '맞춤형 튜닝'",
+            analogyDesc: "거창한 차트 라이브러리를 불러오지 않아도, CSS 가로 막대(`width: XX%`) 하나만 연결하면 할 일을 체크할 때마다 게이지가 차오르는 짜릿한 나만의 학습 도구가 됩니다.",
+            steps: [
+              "[00~07분] 통계 설계: 내 할 일 목록 데이터를 바탕으로 '전체 달성률(%)'과 '과목별 달성률 막대'를 어디에 배치할지 정합니다.",
+              "[07~20분] 실습 1 — 과목별 진행률 막대 바 추가: [프롬프트 1]을 입력해 순수 CSS 가로 막대 바 HTML/JS 조각을 받아 추가합니다. 할 일을 추가하고 체크할 때마다 막대 길이와 %가 실시간으로 변하는지 확인합니다.",
+              "[20~27분] 경계 테스트(0개일 때): 목록의 모든 할 일을 삭제해 0개로 만들었을 때 `NaN%`가 뜨지 않고 `0%`로 안전하게 표시되는지 확인합니다. (`NaN%`가 뜨면 즉시 수정!)",
+              "[27~38분] 실습 2 — 응원 문구 & 전체 초기화 버튼: [프롬프트 2]로 타이머 종료 또는 할 일 완료 시 랜덤 응원 문구 3개 중 하나가 뜨고, 하루가 끝났을 때 비우는 '기록 초기화' 버튼을 추가합니다.",
+              "[38~45분] 실습 3 — 과목별 색상 뱃지 또는 다크모드: [프롬프트 3]으로 과목(국어/영어/수학/탐구)마다 다른 파스텔 뱃지 색상을 입혀 한눈에 구분되게 꾸밉니다.",
+              "[45~50분] 3일차 완성 & 자습 활용 선언: 완성된 `study_planner.html`을 즐겨찾기에 추가하거나 바탕화면에 두고, 오늘 야자/자습 시간에 써볼 목표 1개를 직접 입력해 봅니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 과목별 진행률 막대 바 추가 (조각 코드)",
+                category: "수정",
+                text: "study_planner.html 아래에 '과목별 완료율'을 순수 CSS 가로 막대 바로 보여주는 HTML+JS 코드 조각만 간결하게 짜줘. 할 일이 0개일 때는 0%로 표시하고 NaN이 뜨지 않게 해줘.",
+                tip: "외부 차트 라이브러리 없이 CSS `width: XX%`만 조절하면 CPU 부하도 없고 오프라인에서도 100% 작동합니다."
+              },
+              {
+                label: "2단계: 응원 문구 & 초기화 버튼 추가",
+                category: "수정",
+                text: "뽀모도로 타이머가 끝나거나 할 일을 완료할 때 랜덤 응원 문구 3개 중 하나를 화면에 띄워주고, '기록 초기화' 버튼으로 localStorage를 비우고 화면을 갱신하는 짧은 코드 조각을 알려줘.",
+                tip: "작은 기능 1개씩만 요청하는 습관을 유지하세요."
+              },
+              {
+                label: "3단계: 과목별 컬러 뱃지 스타일 추가",
+                category: "수정",
+                text: "할 일 목록에서 과목 이름(국어, 영어, 수학, 탐구)을 작고 예쁜 컬러 뱃지(span)로 보여주는 CSS 4줄과 JS 한 줄 수정 방법을 알려줘.",
+                tip: "시각적 구분을 넣으면 앱이 훨씬 완성도 높아 보입니다."
+              }
+            ],
+            checkpoint: "과목별 할 일을 체크할 때마다 진행률 막대(%)가 실시간으로 움직이고, 할 일 0개일 때 NaN 오류가 없으며 초기화 버튼이 작동하면 3일차 완성!",
+            mistakes: [
+              "할 일이 0개일 때 '0으로 나누기'로 `NaN%`가 뜨는 경우 → `total === 0 ? 0 : ...` 조건 확인",
+              "초기화 버튼을 눌렀을 때 `localStorage.removeItem(...)`만 하고 화면 배열 변수(`todos = []`)와 렌더링 함수를 호출하지 않아 새로고침해야 지워지는 경우",
+              "완료 체크를 눌렀는데 진행률 막대 업데이트 함수(`renderStats()`)를 호출하지 않아 막대가 안 움직이는 경우"
+            ],
+            challenge: "완료한 할 일 개수가 3개 이상이면 상단에 '오늘의 열공왕!' 배지가 뜨고, 브라우저 탭 제목(`<title>`)에도 남은 타이머 시간이 실시간으로 표시되게 해보세요."
+          }
+        ]
+      },
+      {
+        day: 4,
+        title: "로컬 AI를 코드에 연결하기",
+        subtitle: "Python + Ollama API로 나만의 AI 챗봇",
+        color: "from-amber-500 to-orange-600",
+        teacherTip: "Windows CPU 환경에서 파이썬으로 Ollama API를 호출할 때는 응답이 10~30초 이상 걸릴 수 있으므로 반드시 `timeout=180`을 넣고, 프롬프트에 '3줄 이내로 짧게 답해줘'를 넣어 응답 속도를 확보해야 합니다. 터미널 실행과 응답 시간 측정을 직접 해보며 '내 코드가 AI를 부른다'는 원리를 체감하게 하세요.",
+        periods: [
+          {
+            id: "d4p1",
+            num: "1교시",
+            title: "내 코드에서 Ollama API 첫 호출하기",
+            duration: "50분",
+            timeline: ["도입 8분: API & localhost 비유", "실습1 14분: 20줄 첫 호출", "실습2 12분: 응답 시간 측정 & 비교", "실습3 11분: 사용자 입력 연결", "정리 5분: JSON 구조 이해"],
+            goal: "API와 로컬 서버(localhost:11434)의 개념을 이해하고, Python 기본 내장 모듈(urllib.request)로 Ollama에 질문을 보내 답변과 응답 시간을 출력한다.",
+            analogyTitle: "API는 '식당 점원(주문서 전달자)'",
+            analogyDesc: "주방(Ollama)에 내 파이썬 코드가 직접 들어가는 대신, 점원(API 주소: localhost:11434)에게 JSON 주문서를 건네면 주방에서 만든 답변을 가져다줍니다. CPU 주방은 요리가 천천히 나오니 넉넉히 기다리는 설정(timeout=180)이 필수입니다.",
+            steps: [
+              "[00~08분] 원리 & 준비: Windows 작업 표시줄에 Ollama 아이콘이 켜져 있는지 확인하고, 새 폴더 'vibecoding_day4'를 VS Code로 엽니다. 새 파일 'test_ollama.py'를 만듭니다.",
+              "[08~20분] 실습 1 — 첫 API 호출 코드 생성: [프롬프트 1]을 Copilot Chat에 입력해 `urllib.request` 기반 파이썬 코드를 생성합니다. 생성 후 코드를 복사해 저장(Ctrl+S)합니다.",
+              "[20~26분] 터미널 첫 실행: VS Code 터미널(Ctrl+`)에서 `python test_ollama.py`를 입력하고, CPU가 답변을 생성하는 10~30초를 기다려 한국어 3줄 답변이 출력되는지 확인합니다.",
+              "[26~35분] 실습 2 — 내 PC 응답 속도 측정하기: [프롬프트 2]로 `time.time()`을 추가해 몇 초 걸렸는지 출력하고, 질문에 '아주 짧게 1줄로' vs '자세히'를 넣었을 때 걸리는 시간 차이를 직접 비교해 봅니다.",
+              "[35~45분] 실습 3 — 고정 질문 대신 `input()`으로 내 질문 받기: 코드 안의 고정 문자열 대신 터미널에서 `input('질문: ')`으로 직접 질문을 입력해 답을 받아보도록 수정합니다([프롬프트 3]).",
+              "[45~50분] JSON 응답 구조 엿보기: Ollama가 돌려주는 `data['response']`가 무엇인지 코드에서 확인하고 정리합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: Python으로 Ollama API 첫 호출 (timeout=180)",
+                category: "파이썬",
+                text: "test_ollama.py에 넣을 간결한 파이썬 코드를 짜줘. 별도 패키지 설치 없이 파이썬 내장 라이브러리(urllib.request, json)만 써서 http://localhost:11434/api/generate 에 POST 요청을 보내. 모델은 'qwen2.5-coder:3b', 질문은 '고등학생이 파이썬을 배우면 좋은 점 3가지를 각각 한 줄씩 아주 짧게 알려줘', stream=False, urlopen의 timeout=180으로 설정해서 답변 텍스트만 출력해줘.",
+                tip: "1) `urllib.request` 사용(pip 설치 불필요), 2) `timeout=180`(CPU 지연 에러 방지), 3) '아주 짧게'(답변 생성 시간 단축) 3가지가 핵심입니다!"
+              },
+              {
+                label: "2단계: 응답 시간(초) 측정 코드 추가",
+                category: "파이썬",
+                text: "test_ollama.py에서 요청 보내기 직전과 답변 받은 직후의 시간을 time.time()으로 재서 '응답 시간: X.X초'를 함께 출력하는 3줄만 어디에 넣는지 알려줘.",
+                tip: "내 PC CPU 성능을 직접 수치로 체감하면 프롬프트를 짧게 쓰는 이유를 확실히 이해하게 됩니다."
+              },
+              {
+                label: "3단계: input()으로 내 질문 직접 입력받기",
+                category: "파이썬",
+                text: "test_ollama.py에서 고정된 질문 대신 실행할 때마다 사용자가 input()으로 질문을 입력하고, '답변 생성 중...' 안내 문구를 띄운 뒤 답을 출력하도록 바꿀 부분만 짧게 알려줘.",
+                tip: "CPU 대기 시간 동안 '답변 생성 중...'이 보이면 프로그램이 멈춘 건지 헷갈리지 않습니다."
+              }
+            ],
+            checkpoint: "터미널에서 내가 입력한 질문에 대해 Ollama의 답변과 응답 시간(초)이 타임아웃 에러 없이 출력되면 성공!",
+            mistakes: [
+              "Ollama가 작업 표시줄에서 꺼져 있어 `ConnectionRefusedError`가 나는 경우 → Ollama 실행 확인",
+              "`timeout`을 짧게(예: 10초) 잡아서 CPU가 답변을 생성하는 도중에 `TimeoutError`가 나는 경우",
+              "터미널 경로가 다른 폴더에 있어서 `python test_ollama.py` 실행 시 `No such file`이 뜨는 경우"
+            ],
+            challenge: "질문이 빈 칸(엔터만 입력)이면 API를 부르지 않고 '질문을 다시 입력하세요'라고 안내하는 `if`문을 넣어 보세요."
+          },
+          {
+            id: "d4p2",
+            num: "2교시",
+            title: "역할 부여! 나만의 수행평가 AI 비서 만들기",
+            duration: "50분",
+            timeline: ["도입 7분: 시스템 프롬프트 원리", "실습1 15분: 요약·퀴즈 봇 구현", "실습2 13분: 파일(input.txt) 읽어 처리", "실습3 10분: 결과 파일 저장 & 역할 비교", "정리 5분: 출력 품질 점검"],
+            goal: "시스템 프롬프트(system 필드)를 코드에 심어 '수행평가 요약 & 퀴즈 봇'을 만들고, 긴 글을 파일에서 읽어 요약한 뒤 결과 파일로 저장하는 실용 도구를 완성한다.",
+            analogyTitle: "시스템 프롬프트는 '배우에게 주는 대본 설정'",
+            analogyDesc: "똑같은 AI 모델이라도 `system` 필드에 '너는 핵심만 2줄로 정리하는 중앙고 학습 멘토야'라는 대본을 먼저 주면, 길게 늘어놓지 않고 딱 원하는 양식으로 빠르게 답해줍니다.",
+            steps: [
+              "[00~07분] 역할(system) 설계: 수행평가 자료 요약기 또는 영단어 퀴즈 선생님 중 1가지를 고르고, 출력 양식(예: 키워드 3개 + 2줄 요약 + OX 퀴즈 1개)을 정합니다.",
+              "[07~20분] 실습 1 — 맞춤형 AI 비서 구현: 새 파일 'study_bot.py'를 만들고 [프롬프트 1] (또는 [프롬프트 2])을 입력해 코드를 생성·저장합니다.",
+              "[20~27분] 짧은 문단 테스트: 터미널에서 실행해 짧은 교과서 문장(1~2문장)을 입력하고, 내가 정한 양식대로 깔끔하게 출력되는지 확인합니다.",
+              "[27~38분] 실습 2 — 여러 줄 글 처리를 위한 `input.txt` 읽기: 터미널에 여러 줄을 붙여넣으면 엔터 때문에 중간에 끊기는 문제가 생깁니다. 같은 폴더에 `input.txt`를 만들어 교과서 지문 5줄을 넣고, [프롬프트 3]으로 파일에서 글을 읽어와 요약하게 업그레이드합니다.",
+              "[38~45분] 실습 3 — 결과를 `summary_result.txt`로 저장하기: 화면 출력뿐만 아니라 결과물을 `summary_result.txt`에 자동 저장하도록 수정하고, `system` 역할을 '엄격한 선생님' vs '친근한 선배'로 바꿔 말투 차이를 실험합니다.",
+              "[45~50분] 결과 파일 열어보기: VS Code에서 `summary_result.txt`를 열어 한글이 깨지지 않고(utf-8) 잘 저장되었는지 확인합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계(A): 수행평가 자료 요약 & 퀴즈 생성 봇",
+                category: "파이썬",
+                text: "study_bot.py에 넣을 간결한 파이썬 코드를 짜줘. urllib.request만 써서 로컬 Ollama(http://localhost:11434/api/generate, qwen2.5-coder:3b, timeout=180)를 호출해. 사용자가 입력한 글을 1) 키워드 3개, 2) 2줄 요약, 3) OX 퀴즈 1문제로 아주 짧게 정리해 출력해줘. system 필드에 '간결하게 핵심만 답하는 고등학교 학습 멘토' 역할을 넣어줘.",
+                tip: "출력 분량을 2줄 요약 + OX 퀴즈로 컴팩트하게 잡아야 CPU에서 쾌적하게 동작합니다."
+              },
+              {
+                label: "1단계(B): 영단어 퀴즈 출제 선생님 봇 (대안)",
+                category: "파이썬",
+                text: "vocab_bot.py에 넣을 간결한 파이썬 코드를 짜줘. urllib.request로 Ollama(qwen2.5-coder:3b, timeout=180)를 호출해 고교 영단어 퀴즈 1문제를 내고, 사용자가 뜻을 입력하면 정답 여부와 짧은 예문 1개를 알려주는 프로그램을 만들어줘.",
+                tip: "영어 공부용 나만의 퀴즈 봇을 만들고 싶은 학생에게 좋습니다."
+              },
+              {
+                label: "2단계: input.txt 읽고 summary_result.txt 저장",
+                category: "파이썬",
+                text: "study_bot.py에서 터미널 input() 대신 같은 폴더의 input.txt(encoding='utf-8') 내용을 읽어 Ollama에 보내고, 받은 답변을 화면에 출력함과 동시에 summary_result.txt(utf-8)로 저장하는 수정 부분만 간결하게 알려줘.",
+                tip: "파일 입출력을 붙이면 실제 수행평가 긴 글도 끊김 없이 한 번에 요약할 수 있습니다."
+              }
+            ],
+            checkpoint: "`input.txt`의 긴 글을 읽어 지정된 양식(키워드+요약+퀴즈)으로 출력하고 `summary_result.txt` 파일로 저장되면 성공!",
+            mistakes: [
+              "터미널에서 여러 줄 텍스트를 붙여넣다 엔터가 먼저 입력되어 끊기는 경우 → `input.txt` 파일 읽기 방식으로 해결!",
+              "Windows에서 파일 열 때 `encoding='utf-8'`을 빼먹어서 `UnicodeDecodeError`나 한글 깨짐이 나는 경우",
+              "system 프롬프트에 '자세하고 길게'라고 적어서 CPU 응답이 1분 넘게 걸리는 경우"
+            ],
+            challenge: "`system` 프롬프트 내용을 바꿔 '초등학생도 이해할 수 있는 쉬운 비유 요약기' 버전을 추가로 테스트해 보세요."
+          },
+          {
+            id: "d4p3",
+            num: "3교시",
+            title: "연속 대화 기억하기 & 대화 일지 저장",
+            duration: "50분",
+            timeline: ["도입 7분: /api/generate vs /api/chat", "실습1 15분: 대화 기억 챗봇 구현", "실습2 13분: 메모리 한도(최근 6턴) 적용", "실습3 10분: 마크다운 일지 저장 & 페르소나", "정리 5분: 5일차 프로젝트 예고"],
+            goal: "이전 대화를 기억하며 연속으로 대화하는 `/api/chat` 방식의 챗봇을 만들고, CPU 속도 유지를 위한 대화 길이 제한과 마크다운 일지 저장 기능을 완성한다.",
+            analogyTitle: "메모장(messages 리스트)을 들고 대화하기",
+            analogyDesc: "`/api/generate`는 방금 한 말도 잊어버리지만, `/api/chat`은 지금까지 나눈 대화 기록(`messages` 리스트)을 통째로 함께 보내기 때문에 맥락을 기억합니다. 단, 대화가 길어지면 CPU가 느려지므로 최근 6개 대화만 기억하게 자르는 요령도 배웁니다.",
+            steps: [
+              "[00~07분] `/api/generate` vs `/api/chat` 비교: 왜 `messages` 리스트에 `role: 'user'`와 `role: 'assistant'`를 번갈아 쌓아야 AI가 내 이름을 기억하는지 이해합니다.",
+              "[07~20분] 실습 1 — 연속 대화 챗봇 구현: 새 파일 'chat_bot.py'를 만들고 [프롬프트 1]을 입력해 코드를 생성·저장합니다.",
+              "[20~27분] 기억력 테스트: 터미널에서 실행해 1) '내 이름은 김중앙이고 장래희망은 간호사야' 입력 → 2) 다음 질문에 '내 이름이랑 장래희망이 뭐라고 했지?'라고 물어 기억하는지 검증합니다. 마지막에 '종료'를 입력해 정상 종료합니다.",
+              "[27~37분] 실습 2 — CPU 속도 방어(최근 대화 6개만 유지): 대화가 10번 이상 길어지면 CPU가 느려집니다. [프롬프트 2]로 `system` 메시지 + 최근 6개 대화만 보내는 슬라이싱(`[-6:]`) 2줄을 추가해 봅니다.",
+              "[37~45분] 실습 3 — 대화 일지(chat_history.md) 저장 & 페르소나 튜닝: [프롬프트 3]으로 종료 시 `chat_history.md` 파일로 저장되게 만들고, `system` 역할을 '중앙고 급식 추천 AI'나 '진로 상담 멘토'로 바꿔 3턴 대화를 저장해 봅니다.",
+              "[45~50분] 4일차 정리 & 5일차 해커톤 주제 예고: 저장된 `chat_history.md`를 VS Code 미리보기(Ctrl+Shift+V)로 예쁘게 확인하고 내일 만들 최종 프로젝트 주제를 구상합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 대화 맥락을 기억하는 연속 챗봇",
+                category: "파이썬",
+                text: "chat_bot.py에 넣을 간결한 파이썬 코드를 짜줘. urllib.request만 써서 Ollama의 /api/chat(http://localhost:11434/api/chat, qwen2.5-coder:3b, timeout=180)을 호출해. 사용자가 '종료'를 입력할 때까지 while문으로 대화하고, messages 리스트에 대화 기록을 쌓아 이전 말을 기억하게 해줘. 답변은 항상 2~3문장 이내로 짧게 하도록 system 프롬프트를 넣어줘.",
+                tip: "'2~3문장 이내로 짧게' 시스템 프롬프트를 넣으면 연속 대화 시 CPU 응답 속도가 크게 개선됩니다."
+              },
+              {
+                label: "2단계: CPU 속도 유지를 위한 최근 6개 대화 제한",
+                category: "파이썬",
+                text: "chat_bot.py에서 대화가 길어져도 CPU가 느려지지 않게, API 요청을 보낼 때 messages[0](system)과 최근 6개 대화(messages[1:][-6:])만 합쳐서 보내는 파이썬 코드 2줄만 알려줘.",
+                tip: "실제 AI 서비스에서도 많이 쓰는 '컨텍스트 윈도우 관리' 기법입니다."
+              },
+              {
+                label: "3단계: 대화 내용을 마크다운 일지로 저장",
+                category: "파이썬",
+                text: "chat_bot.py에서 사용자가 '종료'를 입력하면 대화 내용을 chat_history.md(utf-8 인코딩)로 보기 좋게 저장하는 코드 6줄을 어디에 넣으면 되는지 알려줘.",
+                tip: "실습 기록을 포트폴리오로 남기기에 좋습니다."
+              }
+            ],
+            checkpoint: "첫 질문에서 알려준 내 이름과 장래희망을 두 번째 질문에서 기억해 답하고, '종료' 입력 시 `chat_history.md`가 생성되면 4일차 완성!",
+            mistakes: [
+              "무한 반복문에 탈출 조건('종료')을 빼먹어 Ctrl+C로 강제 종료해야 하는 경우",
+              "`/api/chat` 응답에서 답변 위치가 `data['response']`가 아니라 `data['message']['content']`인데 옛날 코드를 섞어 `KeyError`가 나는 경우",
+              "AI 답변(`assistant`)을 `messages`에 append하지 않아서 AI가 자기가 한 말을 까먹는 경우"
+            ],
+            challenge: "챗봇에 `/초기화`라고 입력하면 `messages` 대화 기록을 비우고 새 대화를 시작하는 명령어를 추가해 보세요."
+          }
+        ]
+      },
+      {
+        day: 5,
+        title: "나만의 미니 프로젝트 & 해커톤",
+        subtitle: "자유 주제 MVP 완성, 코드 검증 & 3분 데모 발표",
+        color: "from-rose-500 to-pink-600",
+        teacherTip: "5일차는 Windows CPU 환경에서도 1시간 안에 끝낼 수 있는 '단일 파일 MVP(핵심 기능 3개)'에 집중하게 하세요. 1교시에는 1차 동작 버전 완성, 2교시에는 기능 추가를 멈추고 체크리스트 기반 QA·예외 수정·리허설을 진행하면 3교시 발표가 아주 탄탄해집니다.",
+        periods: [
+          {
+            id: "d5p1",
+            num: "1교시",
+            title: "자유 주제 기획 & MVP(최소 기능 제품) 구현",
+            duration: "50분",
+            timeline: ["도입 10분: 주제 선정 & 3기능 정의", "실습1 18분: MVP 1차 코드 생성", "실습2 15분: 실제 데이터 입력 & 기능 1개 보완", "정리 7분: 중간 점검"],
+            goal: "1~4일차에 배운 웹 제작과 AI 활용 중 자신 있는 기술을 골라, 핵심 기능 3개가 실제로 동작하는 1차 버전(MVP)을 완성한다.",
+            analogyTitle: "MVP는 '일단 굴러가는 스케이트보드'",
+            analogyDesc: "처음부터 스포츠카를 만들려다 CPU 대기 시간만 보내고 끝나면 아쉽죠. 먼저 목적지까지 갈 수 있는 스케이트보드(핵심 기능 3개, 150줄 이내)를 20분 안에 뽑아낸 뒤, 남은 시간에 실제 데이터와 디자인을 채우는 것이 해커톤의 비법입니다.",
+            steps: [
+              "[00~10분] 주제 선정 & 3기능 스펙 작성: 추천 주제(① 시험 범위 암기 플래시카드, ② 중앙고 급식/매점 평점 보드, ③ 동아리 홍보 및 신청 페이지, ④ 나만의 AI 퀴즈 봇) 또는 자유 주제를 1개 고르고, 반드시 들어가야 할 핵심 기능 딱 3가지를 공책에 적습니다.",
+              "[10~25분] 실습 1 — MVP 1차 버전 생성: 새 폴더 'vibecoding_day5'에 'my_project.html'(또는 `.py`)을 만들고 [프롬프트 1]의 대괄호를 내 주제로 채워 Copilot Chat에 요청합니다. (생성되는 1~2분 동안 시연할 테스트 데이터 3개를 메모합니다.)",
+              "[25~35분] 첫 실행 & 핵심 3기능 체크: 저장 후 브라우저(또는 터미널)에서 실행해 내가 정한 기능 1·2·3이 모두 동작하는지 하나씩 눌러봅니다. 안 되는 부분이 있으면 [프롬프트 2]로 즉시 보완합니다.",
+              "[35~45분] 실제 내 데이터 & 학교 색상 채우기: 샘플 데이터('테스트1' 등)를 내 실제 공부 내용이나 학교 정보로 바꾸고, CSS 색상·제목을 내 프로젝트답게 직접 수정합니다.",
+              "[45~50분] 1교시 중간 세이브: 잘 돌아가는 현재 버전을 `my_project_v1.html`로 복사해 백업해 둡니다. (2교시 수정 중 망가져도 돌아갈 안전장치!)"
+            ],
+            prompts: [
+              {
+                label: "1단계: 나만의 미니 프로젝트 MVP 생성 (경량 버전)",
+                category: "프로젝트",
+                text: "my_project.html에 넣을 단일 HTML 전체 코드를 150줄 이내로 간결하게 짜줘. 주제는 '[예: 시험 범위 영단어 암기 플래시카드 앱]'이야.\n핵심 기능 3가지만 깔끔하게 구현해줘:\n1) [예: 카드 클릭 시 앞면(영단어)과 뒷면(뜻) 전환]\n2) [예: '외웠음 / 헷갈림' 버튼으로 분류하고 진도율 표시]\n3) [예: 새 단어 직접 추가 및 localStorage 저장]\n주석 없이 바로 실행 가능한 전체 코드를 보여줘.",
+                tip: "주제는 다르더라도 '150줄 이내 + 핵심 기능 3가지' 패턴을 쓰면 CPU 환경에서도 1교시 안에 무난히 1차 버전을 뽑을 수 있습니다."
+              },
+              {
+                label: "2단계: MVP 부족한 기능 1개만 빠르게 보완하기",
+                category: "수정",
+                text: "현재 my_project.html에서 [예: '헷갈림' 버튼만 모아보는 필터 버튼] 기능 1개만 추가하고 싶어. 전체 코드는 다시 쓰지 말고 추가/수정할 부분만 짧게 알려줘.",
+                tip: "1차 버전이 나온 뒤에는 반드시 조각 수정으로 1개씩만 덧붙이세요."
+              }
+            ],
+            checkpoint: "내가 정한 핵심 기능 3가지가 모두 실제로 작동하고, 백업 파일(`_v1`)까지 저장해 두었다면 1교시 성공!",
+            mistakes: [
+              "욕심을 내어 기능 7~8개를 한 번에 요청해 CPU 응답이 3분 이상 걸리다 중간에 끊기는 경우",
+              "백업 없이 수정하다가 잘 되던 코드까지 망가져서 처음부터 다시 짜는 경우",
+              "샘플 데이터만 넣고 실제 사용 데이터를 안 넣어서 발표 화면이 썰렁한 경우"
+            ],
+            challenge: "디자인에 학교 상징색이나 나만의 개성 있는 폰트 크기/카드 그림자를 CSS에서 직접 다듬어 보세요."
+          },
+          {
+            id: "d5p2",
+            num: "2교시",
+            title: "버그 최종 점검 & AI 코드 보안·품질 검증",
+            duration: "50분",
+            timeline: ["도입 8분: AI 코드의 한계", "실습1 17분: 5대 QA 테스트 & 수정", "실습2 15분: 보안·예외 방어 패치", "정리 10분: 2분 발표 대본·리허설"],
+            goal: "완성된 프로젝트에 5가지 스트레스 테스트(빈 값, 긴 글, F5 새로고침, 좁은 화면, F12 콘솔)를 직접 수행해 버그를 잡고, 개인정보·저작권·예외 상황을 검증한 뒤 발표를 준비한다.",
+            analogyTitle: "AI가 써준 답안지도 '검산'은 내 몫",
+            analogyDesc: "AI는 순식간에 코드를 짜주지만 빈 값 입력 오류, 화면 깨짐, 혹은 엉뚱한 동작을 섞기도 합니다. 최종 책임자는 코드를 시킨 '나' 자신이기 때문에 5가지 검산표로 직접 두드려 봐야 합니다.",
+            steps: [
+              "[00~08분] AI 코드 검증 기준 확인: 왜 AI 코드가 틀릴 수 있는지(환각, 빈 값 미처리, 개인정보 노출) 3가지 사례를 봅니다.",
+              "[08~22분] 실습 1 — 5대 스트레스 테스트 직접 해보기: 내 프로젝트에서 ① 아무것도 안 적고 추가 버튼 누르기, ② 아주 긴 글자(50자) 넣어보기, ③ F5 새로고침하기, ④ 브라우저 창 절반으로 줄이기, ⑤ F12 Console 빨간 에러 확인 5가지를 순서대로 테스트하고 발견된 문제를 메모합니다.",
+              "[22~34분] 실습 2 — 발견된 버그 조각 수정: 테스트에서 찾은 문제들을 아래 [프롬프트 1]을 입력해 조각 코드로 수정하고 다시 5대 테스트를 통과시킵니다.",
+              "[34~40분] 보안·개인정보 눈으로 점검: 코드 안에 내 실제 전화번호, 비밀번호, 외부 API 키가 하드코딩되어 있지 않은지 VS Code 검색(Ctrl+F)으로 확인합니다. (발표 최소 10분 전부터는 새 기능 추가 금지!)",
+              "[40~50분] 발표 대본 작성 & 1회 리허설: [프롬프트 2]로 2분 발표 대본을 정리하고, 짝꿍 앞에서 시연 순서(화면 열기 → 기능 3개 클릭 → 소감)를 1번 연습합니다."
+            ],
+            prompts: [
+              {
+                label: "1단계: 최종 코드 품질 & 예외 상황 점검 (부분 수정)",
+                category: "디버깅",
+                text: "지금 만든 프로젝트 코드에서 아래 2가지만 점검하고, 수정이 필요한 부분만 짧게 알려줘. 전체 코드는 다시 쓰지 마.\n1) 입력창이 비어있을 때 추가 버튼이 눌리지 않게 막기\n2) 화면을 좁혀도 버튼이나 글자가 밖으로 삐져나가지 않게 하기",
+                tip: "전체 재출력 대신 수정 부분만 받아 고치면 발표 직전에도 안전하고 빠르게 마무리할 수 있습니다."
+              },
+              {
+                label: "2단계: 발표용 프로젝트 소개 문구 정리하기",
+                category: "프로젝트",
+                text: "내가 만든 프로젝트를 친구들 앞에서 2분 동안 발표하려고 해. 아래 내용으로 자연스러운 발표 대본 5줄을 짧게 써줘.\n- 프로젝트 이름: [내 프로젝트 이름]\n- 만든 이유: [불편했던 점이나 아이디어]\n- 핵심 기능 3가지: [기능1, 기능2, 기능3]",
+                tip: "짧은 텍스트 생성은 CPU에서도 몇 초 만에 나오므로 발표 직전에 활용하기 좋습니다."
+              }
+            ],
+            checkpoint: "5대 테스트(빈 값/긴 글/F5/좁은 화면/F12 무오류)를 모두 통과하고, 개인정보 노출 없음 확인 및 발표 리허설 1회를 마쳤다면 준비 완료!",
+            mistakes: [
+              "발표 5분 전까지 욕심내서 새로운 기능을 넣다가 잘 되던 코드가 깨지는 현상 (최소 10~15분 전에는 기능 추가 중단!)",
+              "F5 새로고침 테스트를 안 해봐서 발표 도중 데이터가 날아가 당황하는 경우",
+              "코드 안에 내 이름·전화번호·집 주소 등을 예시로 적어놓고 그대로 공유하는 경우"
+            ],
+            challenge: "GitHub Copilot의 'Ask' 모드와 'Agent' 모드의 차이가 무엇인지 선생님의 시연이나 설명을 통해 비교해 보세요."
+          },
+          {
+            id: "d5p3",
+            num: "3교시",
+            title: "미니 해커톤 라이브 데모 & 수료 회고",
+            duration: "50분",
+            timeline: ["발표 준비 5분: 시연 화면 세팅", "릴레이 데모 30분: 2~3분 라이브 시연", "동료 피드백 8분: 베스트 아이디어 투표", "수료 회고 7분: 포트폴리오 정리"],
+            goal: "자신이 만든 서비스를 2~3분간 직접 라이브 시연하고, 가장 효과적이었던 프롬프트 노하우를 친구들과 공유하며 15시간 과정을 포트폴리오로 정리해 마무리한다.",
+            analogyTitle: "개발자의 언어는 '작동하는 데모'",
+            analogyDesc: "백 마디 말보다 실제로 버튼이 눌리고 화면이 움직이는 1분짜리 시연이 훨씬 강력합니다. 내가 겪었던 오류와 그걸 해결한 프롬프트 한 줄이 친구들에게 최고의 선물입니다.",
+            steps: [
+              "[00~05분] 발표 환경 세팅: 내 프로젝트 실행 화면(브라우저 또는 VS Code 터미널)을 전체 화면으로 띄우고, 시연할 입력값을 미리 준비합니다. (코드 화면이 아니라 '실행 화면'이 주인공!)",
+              "[05~35분] 학생 릴레이 라이브 데모 (1인당 2~3분): ① 프로젝트 이름과 만든 이유(30초) → ② 핵심 기능 3가지 직접 클릭 시연(1분 30초) → ③ 가장 잘 통했던 나만의 프롬프트 또는 고친 버그 1가지 공유(30초) 순서로 발표합니다.",
+              "[35~43분] 동료 피드백 & 베스트 프롬프트 뽑기: 친구들의 발표를 들으며 '나도 써먹고 싶은 아이디어/프롬프트' 1개씩을 메모하고, 가장 인상 깊었던 작품과 프롬프트에 박수/투표를 보냅니다.",
+              "[43~50분] 포트폴리오 정리 & 수료: 1~5일차에 만든 파일(`hello.html`, `index.html`, 게임, 플래너, 파이썬 봇, 최종 프로젝트)을 한 폴더에 모아 정리하고, 앞으로 학교 동아리·수행평가에 어떻게 써먹을지 한 줄 소감을 나누며 마칩니다."
+            ],
+            prompts: [
+              {
+                label: "포트폴리오용 README.md 5줄 요약 만들기",
+                category: "프로젝트",
+                text: "내가 만든 프로젝트 폴더에 넣어둘 README.md 설명 파일을 6줄 이내로 깔끔하게 작성해줘.\n- 프로젝트명: [이름]\n- 사용 도구: VS Code, GitHub Copilot(Ollama qwen2.5-coder:3b)\n- 핵심 기능 3가지: [기능1, 기능2, 기능3]\n- 실행 방법: [예: html 파일을 브라우저로 열기]",
+                tip: "나중에 동아리 보고서나 학생부 세특 기초 자료로 정리할 때 그대로 활용할 수 있습니다."
+              }
+            ],
+            checkpoint: "15시간 동안 총 5개의 결과물을 직접 만들고 라이브 데모 발표와 포트폴리오 정리까지 완주했다면 중앙고 바이브코딩 입문 수료!",
+            mistakes: [
+              "코드 줄만 띄워놓고 읽다가 정작 실행 화면을 못 보여주는 경우 → 반드시 실행 화면 위주로 시연!",
+              "발표 중 화면이 작아 뒤 자리 친구들이 글자를 못 보는 경우 → 브라우저 `Ctrl + +`로 화면을 125~150% 확대해 시연하세요.",
+              "1~5일차 파일들을 바탕화면에 흩어놓아 나중에 못 찾는 경우 → `중앙고_바이브코딩_포트폴리오` 폴더에 모아두기"
+            ],
+            challenge: "수업이 끝난 뒤 오늘 만든 프로젝트에 '부록(AI 에이전트 특강)'에서 배운 Meta Muse나 Aside를 연결해 홍보 포스터나 설명 PDF도 함께 만들어 보세요."
+          }
+        ]
+      }
+    ];
+
+    const DAY_BONUS_DATA = {
+      1: {
+        streamlit: {
+          filename: "app_day1_lunch.py",
+          title: "1일차 Streamlit 보너스 앱: 오늘의 중앙고 점심·기분 룰렛",
+          badge: "Streamlit 입문 · 40줄",
+          desc: "HTML/CSS 없이 파이썬 코드 몇 줄만으로 예쁜 버튼, 선택창, 풍선 축하 효과까지 띄워보는 첫 Streamlit 웹앱입니다.",
+          installCmd: "pip install streamlit",
+          runCmd: "streamlit run app_day1_lunch.py",
+          steps: [
+            "VS Code 터미널(Ctrl+`)에서 `pip install streamlit`으로 Streamlit을 1회 설치합니다.",
+            "새 파일 `app_day1_lunch.py`를 만들고 Copilot Chat(Ask 모드)에 아래 프롬프트를 입력합니다.",
+            "생성된 코드를 저장(Ctrl+S)한 뒤 터미널에 `streamlit run app_day1_lunch.py`를 입력하면 브라우저가 자동으로 열립니다.",
+            "오늘 기분과 매운맛 선호도를 고르고 [메뉴 추천받기!] 버튼을 눌러 풍선(balloons) 효과를 확인해 보세요."
+          ],
+          prompt: "app_day1_lunch.py에 넣을 간결한 Streamlit 웹앱 코드를 45줄 이내로 짜줘. 주석은 빼고 실행 가능하게 작성해줘.\n기능:\n1) 제목: '중앙고 오늘의 점심 & 행운 룰렛'\n2) st.radio로 오늘 기분 선택(피곤함/보통/최고)\n3) [오늘의 추천 뽑기!] 버튼을 누르면 추천 메뉴(5개 중 랜덤), 오늘의 응원 한마디(3개 중 랜덤), 행운의 색깔을 카드로 보여주고 st.balloons() 실행.",
+          code: `import random
+import streamlit as st
+
+st.set_page_config(page_title="중앙고 점심 룰렛", page_icon="🍱")
+st.title("🍱 중앙고 오늘의 점심 & 행운 룰렛")
+
+mood = st.radio("오늘 컨디션은 어떤가요?", ["😴 피곤함", "🙂 보통", "🔥 최고!"])
+menus = ["김치볶음밥 & 계란후라이", "돈까스 정식", "마라탕", "떡볶이 & 순대", "제육덮밥"]
+cheers = ["오늘도 1% 성장 중!", "조금 느려도 끝까지 가면 승리!", "코딩은 복붙이 아니라 실험이다!"]
+colors = ["인디고 블루", "민트 그린", "선셋 오렌지", "라벤더 퍼플"]
+
+if st.button("🎲 오늘의 추천 뽑기!", type="primary"):
+    st.balloons()
+    st.success(f"추천 메뉴: **{random.choice(menus)}**")
+    st.info(f"컨디션({mood}) 맞춤 응원: {random.choice(cheers)}")
+    st.write(f"🎨 오늘의 행운 색상: **{random.choice(colors)}**")`
+        },
+        teachableMachine: {
+          filename: "tm_classifier.html",
+          title: "1일차 특별 추가: 티처블머신(Teachable Machine) API 주소 이미지 구분 웹앱",
+          badge: "VS Code + Copilot · AI 비전",
+          desc: "구글 티처블머신에서 직접 학습시킨 이미지 분류 모델의 URL(API 주소)을 입력하면, 내가 올린 사진이 무엇인지 확률(%)과 함께 구분해 주는 웹앱을 VS Code + Copilot으로 만듭니다.",
+          steps: [
+            "1단계 (모델 URL 준비): teachablemachine.withgoogle.com 에서 [이미지 프로젝트 → 표준 이미지 모델]을 선택해 2~3개 클래스(예: 가위/바위/보 또는 연필/지우개) 사진을 20장씩 학습시킨 뒤, [모델 내보내기 → 내 모델 업로드]를 눌러 `https://teachablemachine.withgoogle.com/models/XXXXXX/` 주소를 복사합니다.",
+            "2단계 (파일 생성): VS Code에서 새 파일 `tm_classifier.html`을 만듭니다.",
+            "3단계 (Copilot으로 코드 생성): Copilot Chat(Ctrl+Alt+I, Ask 모드)을 열고 아래 프롬프트를 입력해 `@tensorflow/tfjs`와 `@teachablemachine/image` CDN이 연결된 단일 HTML 코드를 생성합니다.",
+            "4단계 (테스트 실행): 저장(Ctrl+S) 후 VS Code Live Server 또는 터미널 `python -m http.server 8000`으로 열고, 복사한 티처블머신 URL을 붙여넣은 뒤 [모델 불러오기] → 이미지 파일 업로드를 눌러 판별 확률을 확인합니다."
+          ],
+          prompt: "tm_classifier.html에 넣을 단일 HTML 코드를 120줄 이내로 간결하게 짜줘. 외부 CSS 파일 없이 깔끔하게 작성해줘.\n필수 라이브러리 CDN:\n- https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js\n- https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js\n기능:\n1) 티처블머신 모델 URL 입력창(예: https://teachablemachine.withgoogle.com/models/XXXX/)과 [모델 불러오기] 버튼 (끝에 /가 없으면 자동 추가 후 model.json, metadata.json 로드)\n2) 상태 메시지('로딩 중 / 준비 완료')\n3) 이미지 파일 업로드(<input type='file' accept='image/*'>) 시 미리보기 이미지 표시 및 tmImage.load()로 예측 실행\n4) 각 클래스 이름과 확률(%)을 가로 막대그래프와 함께 출력하고, 가장 높은 확률의 결과를 강조 표시.",
+          tips: [
+            "모델 주소 끝에 반드시 `/`가 붙어야 `model.json`과 `metadata.json`을 올바르게 불러옵니다. 코드에 자동 보정(`url.endsWith('/')`)을 넣으면 실수를 막을 수 있습니다.",
+            "학교 PC에 웹캠이 없어도 `<input type='file'>` 이미지 업로드 방식을 쓰면 누구나 스마트폰이나 인터넷 사진으로 테스트할 수 있습니다.",
+            "브라우저에서 파일 더블클릭(`file://`)으로 열 때 보안 제한이 걸리면 터미널에서 `python -m http.server 8000`을 실행한 뒤 `http://localhost:8000/tm_classifier.html`로 접속하세요."
+          ]
+        }
+      },
+      2: {
+        streamlit: {
+          filename: "app_day2_updown.py",
+          title: "2일차 Streamlit 보너스 앱: 하트 목숨이 있는 업다운 추리 게임",
+          badge: "Streamlit 상태 관리 · 45줄",
+          desc: "Streamlit의 `st.session_state`를 활용해 1~50 사이 비밀 숫자를 맞히는 게임을 만들고, 남은 기회(하트)와 힌트를 보여줍니다.",
+          installCmd: "pip install streamlit",
+          runCmd: "streamlit run app_day2_updown.py",
+          steps: [
+            "VS Code에서 `app_day2_updown.py`를 만들고 아래 프롬프트를 Copilot Chat에 입력합니다.",
+            "코드에서 `st.session_state`가 왜 필요한지(버튼을 누를 때마다 파이썬이 새로 실행되므로 정답을 기억하기 위함) 확인합니다.",
+            "터미널에서 `streamlit run app_day2_updown.py`를 실행해 5번 안에 숫자를 맞혀보고, [새 게임] 버튼으로 초기화도 테스트합니다."
+          ],
+          prompt: "app_day2_updown.py에 넣을 간결한 Streamlit 업다운 숫자 추리 게임 코드를 50줄 이내로 짜줘. 주석 없이 작성해줘.\n규칙:\n1) st.session_state에 1~50 랜덤 정답과 남은 기회(5회) 저장\n2) st.number_input(1~50)과 [도전!] 버튼\n3) 정답보다 크면 'DOWN!', 작으면 'UP!' 안내와 남은 하트(❤️) 표시\n4) 맞히면 st.balloons() + 축하 메시지, 0회면 정답 공개\n5) [새 게임 시작] 버튼으로 초기화.",
+          code: `import random
+import streamlit as st
+
+st.title("🎯 업다운 숫자 추리 게임 (1~50)")
+
+if "answer" not in st.session_state:
+    st.session_state.answer = random.randint(1, 50)
+    st.session_state.lives = 5
+    st.session_state.over = False
+
+st.write("남은 기회: " + "❤️" * st.session_state.lives)
+guess = st.number_input("숫자를 입력하세요", min_value=1, max_value=50, step=1)
+
+if st.button("도전!", type="primary") and not st.session_state.over:
+    if guess == st.session_state.answer:
+        st.balloons()
+        st.success(f"정답입니다! ({st.session_state.answer})")
+        st.session_state.over = True
+    else:
+        st.session_state.lives -= 1
+        if st.session_state.lives <= 0:
+            st.error(f"게임 오버! 정답은 {st.session_state.answer}였습니다.")
+            st.session_state.over = True
+        elif guess < st.session_state.answer:
+            st.warning("🔼 UP! 더 큰 숫자입니다.")
+        else:
+            st.warning("🔽 DOWN! 더 작은 숫자입니다.")
+
+if st.button("🔄 새 게임 시작"):
+    st.session_state.answer = random.randint(1, 50)
+    st.session_state.lives = 5
+    st.session_state.over = False
+    st.rerun()`
+        }
+      },
+      3: {
+        streamlit: {
+          filename: "app_day3_study_chart.py",
+          title: "3일차 Streamlit 보너스 앱: 과목별 공부시간 자동 그래프 & CSV 내보내기",
+          badge: "Streamlit 데이터 시각화 · 45줄",
+          desc: "슬라이더로 오늘 공부한 과목과 시간을 입력하면 `st.bar_chart`가 실시간으로 그려지고 CSV 파일로 내려받을 수 있는 학습 트래커입니다.",
+          installCmd: "pip install streamlit",
+          runCmd: "streamlit run app_day3_study_chart.py",
+          steps: [
+            "VS Code에서 `app_day3_study_chart.py`를 만들고 아래 프롬프트를 Copilot Chat에 입력합니다.",
+            "`st.bar_chart`가 별도 matplotlib 설정 없이 1줄만으로 인터랙티브 막대그래프를 그려주는 편리함을 확인합니다.",
+            "`streamlit run app_day3_study_chart.py`로 실행한 뒤 국어·수학·영어 시간을 여러 번 추가하며 그래프가 올라가는 모습을 확인합니다."
+          ],
+          prompt: "app_day3_study_chart.py에 넣을 간결한 Streamlit 학습 시간 기록 앱을 45줄 이내로 짜줘. pandas 없이 파이썬 딕셔너리와 st.bar_chart만 사용해줘.\n기능:\n1) st.selectbox로 과목 선택(국어, 영어, 수학, 탐구)\n2) st.slider로 공부 시간(10~120분, 10분 단위) 선택\n3) [기록 추가] 버튼 클릭 시 st.session_state의 과목별 누적 시간(분)에 합산\n4) st.metric으로 총 공부 시간 표시 및 st.bar_chart로 과목별 그래프 출력.",
+          code: `import streamlit as st
+
+st.title("📊 과목별 공부 시간 트래커")
+
+if "study" not in st.session_state:
+    st.session_state.study = {"국어": 0, "영어": 0, "수학": 0, "탐구": 0}
+
+col1, col2 = st.columns(2)
+with col1:
+    subject = st.selectbox("과목 선택", list(st.session_state.study.keys()))
+with col2:
+    minutes = st.slider("공부 시간(분)", 10, 120, 30, step=10)
+
+if st.button("➕ 기록 추가", type="primary"):
+    st.session_state.study[subject] += minutes
+    st.toast(f"{subject} {minutes}분 추가 완료!")
+
+total = sum(st.session_state.study.values())
+st.metric("오늘 총 공부 시간", f"{total}분 ({total/60:.1f}시간)")
+st.bar_chart(st.session_state.study)
+
+csv_text = "과목,시간(분)\\n" + "\\n".join(f"{k},{v}" for k, v in st.session_state.study.items())
+st.download_button("📥 CSV로 저장", csv_text, file_name="study_log.csv", mime="text/csv")`
+        }
+      },
+      4: {
+        streamlit: {
+          filename: "app_day4_ollama_webchat.py",
+          title: "4일차 Streamlit 보너스 앱: 내 PC Ollama를 웹 채팅 UI로 연결하기",
+          badge: "Streamlit + Ollama API · 50줄",
+          desc: "터미널에서만 돌리던 Ollama 챗봇에 `st.chat_message`와 `st.chat_input`을 입혀 ChatGPT처럼 말풍선이 나오는 웹 챗봇으로 업그레이드합니다.",
+          installCmd: "pip install streamlit",
+          runCmd: "streamlit run app_day4_ollama_webchat.py",
+          steps: [
+            "작업 표시줄에 Ollama가 실행 중인지 확인하고, VS Code에서 `app_day4_ollama_webchat.py`를 만듭니다.",
+            "아래 프롬프트를 Copilot Chat에 입력해 `urllib.request` + `timeout=180`이 적용된 코드를 생성합니다.",
+            "`streamlit run app_day4_ollama_webchat.py` 실행 후 하단 입력창에 질문을 입력해 말풍선 대화를 테스트합니다."
+          ],
+          prompt: "app_day4_ollama_webchat.py에 넣을 간결한 Streamlit + Ollama 웹 챗봇 코드를 55줄 이내로 짜줘. 외부 패키지 없이 urllib.request만 쓰고 http://localhost:11434/api/chat(모델 qwen2.5-coder:3b, timeout=180)을 호출해줘.\n기능:\n1) st.session_state.messages에 대화 저장\n2) st.chat_message로 이전 대화 말풍선 출력\n3) st.chat_input으로 질문 입력 시 st.spinner('생각 중...') 표시 후 답변 출력 (2~3줄로 짧게 답하도록 system 프롬프트 포함).",
+          code: `import json
+import urllib.request
+import streamlit as st
+
+st.title("🤖 나만의 로컬 Ollama 웹 챗봇")
+
+if "messages" not in st.session_state:
+    st.session_state.messages = [
+        {"role": "system", "content": "고등학생에게 친절하고 2~3문장으로 아주 짧게 답하는 학습 멘토입니다."}
+    ]
+
+for msg in st.session_state.messages[1:]:
+    with st.chat_message(msg["role"]):
+        st.write(msg["content"])
+
+if user_text := st.chat_input("Ollama에게 무엇이든 물어보세요"):
+    st.session_state.messages.append({"role": "user", "content": user_text})
+    with st.chat_message("user"):
+        st.write(user_text)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Windows CPU에서 답변 생성 중..."):
+            req = urllib.request.Request(
+                "http://localhost:11434/api/chat",
+                data=json.dumps({
+                    "model": "qwen2.5-coder:3b",
+                    "messages": [st.session_state.messages[0]] + st.session_state.messages[1:][-6:],
+                    "stream": False
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=180) as res:
+                reply = json.loads(res.read().decode("utf-8"))["message"]["content"]
+            st.write(reply)
+            st.session_state.messages.append({"role": "assistant", "content": reply})`
+        }
+      },
+      5: {
+        streamlit: {
+          filename: "app_day5_hackathon_vote.py",
+          title: "5일차 Streamlit 보너스 앱: 해커톤 작품 실시간 좋아요 & 순위표",
+          badge: "Streamlit 미니 해커톤 · 45줄",
+          desc: "해커톤 발표 시간에 우리 반 친구들의 프로젝트를 등록하고, 실시간 좋아요(+1)와 순위 막대그래프를 띄워보는 투표 보드입니다.",
+          installCmd: "pip install streamlit",
+          runCmd: "streamlit run app_day5_hackathon_vote.py",
+          steps: [
+            "VS Code에서 `app_day5_hackathon_vote.py`를 만들고 아래 프롬프트를 Copilot Chat에 입력합니다.",
+            "발표 전 친구들의 프로젝트 이름 3~4개를 등록하거나, 실제 발표를 보며 좋아요 버튼을 눌러 순위가 실시간으로 바뀌는 것을 구경합니다.",
+            "`streamlit run app_day5_hackathon_vote.py`로 실행해 5일차 해커톤을 더욱 흥미진진하게 진행해 보세요!"
+          ],
+          prompt: "app_day5_hackathon_vote.py에 넣을 간결한 Streamlit 해커톤 인기투표 보드 코드를 45줄 이내로 짜줘.\n기능:\n1) 새 프로젝트 이름과 제작자 입력 후 [등록] 버튼으로 st.session_state 목록에 추가\n2) 각 프로젝트 카드마다 현재 득표수와 [👍 좋아요 +1] 버튼 표시\n3) 하단에 st.bar_chart로 프로젝트별 득표수 그래프 실시간 표시.",
+          code: `import streamlit as st
+
+st.title("🏆 중앙고 미니 해커톤 실시간 투표 보드")
+
+if "projects" not in st.session_state:
+    st.session_state.projects = {
+        "영단어 플래시카드": 2,
+        "급식 평점 보드": 3,
+        "포모도로 집중 타이머": 1
+    }
+
+with st.form("add_form", clear_on_submit=True):
+    new_name = st.text_input("새 프로젝트 이름 등록")
+    if st.form_submit_button("➕ 등록") and new_name.strip():
+        st.session_state.projects.setdefault(new_name.strip(), 0)
+
+for name, votes in st.session_state.projects.items():
+    c1, c2 = st.columns([3, 1])
+    c1.write(f"**{name}** — {votes}표")
+    if c2.button("👍 좋아요", key=f"vote_{name}"):
+        st.session_state.projects[name] += 1
+        st.rerun()
+
+st.subheader("📊 실시간 득표 현황")
+st.bar_chart(st.session_state.projects)`
+        }
+      }
+    };
+
+    const SETUP_STEPS = [
+      {
+        id: "s1",
+        title: "1. Windows용 Ollama 설치하기",
+        desc: "내 Windows PC에서 무료 AI 모델을 실행해 주는 엔진입니다. 공식 사이트(ollama.com)에서 Windows용 설치 파일을 내려받아 설치합니다.",
+        cmd: "",
+        linkText: "Ollama 공식 사이트 바로가기",
+        linkUrl: "https://ollama.com"
+      },
+      {
+        id: "s2",
+        title: "2. CPU 최적화 경량 모델 사전 배포",
+        desc: "Windows CPU 전용 환경에서는 7B 모델이 매우 느릴 수 있으므로, 수업 전 PowerShell에서 3B 경량 모델을 미리 내려받는 것을 강력히 권장합니다. (30명 동시 다운로드 방지)",
+        cmd: "ollama pull qwen2.5-coder:3b",
+        linkText: "로컬 LLM 실행 가이드 보기",
+        linkUrl: "https://duckssi.tistory.com/125"
+      },
+      {
+        id: "s3",
+        title: "3. VS Code & GitHub Copilot Chat 준비",
+        desc: "VS Code를 설치하고 GitHub Copilot Chat(Ctrl+Alt+I)을 엽니다. (BYOK 로컬 Ollama 연결은 유료 Copilot 구독 없이도 Chat Ask 모드에서 무료로 동작합니다.)",
+        cmd: "",
+        linkText: "VS Code 공식 BYOK/로컬 모델 블로그",
+        linkUrl: "https://code.visualstudio.com/blogs/2026/06/18/byok-vscode"
+      },
+      {
+        id: "s4",
+        title: "4. Copilot Chat에 로컬 Ollama 연결하기",
+        desc: "Copilot Chat(Ctrl+Alt+I) 하단 모델 선택기 → 'Manage Models...' (또는 Ctrl+Shift+P → Chat: Manage Language Models) → 'Ollama' 선택 후 qwen2.5-coder:3b를 체크합니다. (기본 주소: http://localhost:11434)",
+        cmd: "http://localhost:11434",
+        linkText: "VS Code 언어 모델 공식 문서",
+        linkUrl: "https://code.visualstudio.com/docs/agent-customization/language-models"
+      },
+      {
+        id: "s5",
+        title: "5. CPU 지연 최소화 수업 팁 2가지",
+        desc: "1) Chat은 'Ask' 모드로 두고 '주석 없이 150줄 이내로' 짧게 요청합니다. 2) 수정할 때는 전체 재출력 대신 '고칠 코드 조각만 알려줘'로 요청해 대기 시간을 줄입니다.",
+        cmd: "ollama list",
+        linkText: "",
+        linkUrl: ""
+      },
+      {
+        id: "s6",
+        title: "6. 비상용 하이브리드 백업 (Copilot Free 병행)",
+        desc: "CPU 응답이 너무 느리거나 로컬 모델이 어려운 버그를 못 고칠 때는, GitHub Copilot Free의 기본 클라우드 모델 할당량을 비상용(Plan B)으로 전환해 뚫어줍니다.",
+        cmd: "",
+        linkText: "VS Code 무료 로컬/클라우드 병행 가이드",
+        linkUrl: "https://dev.to/sushan/how-to-connect-a-local-ai-model-to-vs-code-1g8d"
+      }
+    ];
+
+    const FAQ_ITEMS = [
+      {
+        q: "Windows CPU 환경에서 응답이 너무 느려서(2~3분 이상) 수업이 밀려요.",
+        a: "1) `qwen2.5-coder:7b` 대신 `qwen2.5-coder:3b` 경량 모델을 쓰면 속도가 2~3배 빨라집니다. 2) 프롬프트에 '주석 없이 150줄 이내로', '수정할 부분만 알려줘'를 넣어 출력 길이를 줄이세요. 3) 정말 급할 땐 GitHub Copilot Free 기본 모델로 잠시 전환하세요."
+      },
+      {
+        q: "Copilot Chat 'Manage Models'에서 Ollama 모델 목록이 비어 있어요!",
+        a: "1) Windows 작업 표시줄 오른쪽 아래 시스템 트레이(^)에 Ollama 라마 아이콘이 켜져 있는지 확인하세요. 2) PowerShell에서 `ollama list`로 모델이 받아졌는지 확인하세요. 3) VS Code를 한 번 껐다 켜거나 Ollama 앱을 재시작하세요."
+      },
+      {
+        q: "GitHub Copilot 무료 계정인데 Ollama를 쓸 때 제한이 있나요?",
+        a: "VS Code 공식 문서(2026.06)에 따르면 BYOK 로컬 Ollama 모델은 Copilot 유료 구독이 없어도 Chat(Ask 모드)에서 횟수 제한 없이 무료로 쓸 수 있습니다. 단, 인라인 회색 자동완성이나 일부 Agent 도구 기능은 무료 플랜 제한이 있을 수 있습니다."
+      },
+      {
+        q: "코드를 붙여넣었는데 브라우저 화면이 안 바뀌어요!",
+        a: "1) VS Code 파일 탭 옆에 흰 점(저장 안 됨)이 있다면 `Ctrl+S`로 저장하세요. 2) 기존 코드를 지우지 않고 덧붙였는지 확인(`Ctrl+A` → `Ctrl+V` 추천)한 뒤 브라우저에서 `F5` 새로고침을 누르세요."
+      },
+      {
+        q: "버튼을 눌러도 아무 반응이 없어요. 어떻게 고치나요?",
+        a: "브라우저에서 `F12`를 누르고 `Console` 탭의 빨간 오류 문장을 그대로 복사해 Copilot Chat에 '전체 코드는 다시 쓰지 말고, 이 오류 원인과 고칠 부분만 알려줘'라고 붙여넣으세요."
+      },
+      {
+        q: "4일차 파이썬 실행 시 `TimeoutError`가 발생해요.",
+        a: "Windows CPU에서 Ollama가 답을 만드는 데 1분 이상 걸렸기 때문입니다. 파이썬 코드의 `urllib.request.urlopen(..., timeout=180)`처럼 타임아웃을 180초(3분) 이상으로 넉넉히 늘려주세요."
+      },
+      {
+        q: "한국어 글자가 깨져서 네모(□□)로 나와요.",
+        a: "HTML 파일 맨 위 `<head>` 안에 `<meta charset=\"UTF-8\">`이 있는지 확인하세요. 파이썬에서 파일 저장 시에는 `encoding='utf-8'`을 넣어달라고 요청하면 해결됩니다."
+      },
+      {
+        q: "4일차 파이썬 실행 시 패키지 설치 권한이 막혀 있어요.",
+        a: "`requests` 같은 외부 패키지 대신 파이썬 기본 내장 모듈(`urllib.request`, `json`)만 사용해 달라고 프롬프트에 명시하면 설치 없이 100% 실행됩니다."
+      }
+    ];
+
+    const GLOSSARY_ITEMS = [
+      { term: "바이브코딩 (Vibe Coding)", desc: "문법을 일일이 외워 타이핑하는 대신, 자연어(한국어)로 원하는 기능과 느낌을 AI에게 설명해 코드를 생성·수정하며 만드는 개발 방식" },
+      { term: "로컬 LLM (Local LLM)", desc: "외부 유료 서버에 접속하지 않고 내 Windows PC 안에서 직접 설치해 무료·오프라인으로 돌리는 AI 모델 (예: Ollama)" },
+      { term: "CPU 추론 & 경량 모델(3B)", desc: "별도 그래픽카드(GPU) 없이 CPU로 AI를 돌릴 때는 파라미터가 작은 경량 모델(3B)을 써야 응답 대기 시간을 줄일 수 있습니다." },
+      { term: "GitHub Copilot Chat (Ask 모드)", desc: "VS Code 안에서 AI와 대화하며 코드를 받아보는 창. Manage Models에서 로컬 Ollama를 연결해 무료로 사용할 수 있습니다." },
+      { term: "프롬프트 (Prompt)", desc: "AI에게 원하는 작업을 시키기 위해 입력하는 지시문. CPU 환경에서는 '간결하게, 주석 없이, 150줄 이내로' 같은 조건이 매우 중요합니다." },
+      { term: "HTML / CSS / JS", desc: "웹페이지의 3요소. HTML은 뼈대(글자/버튼), CSS는 디자인(색상/배치), JS(자바스크립트)는 동작(클릭 반응/계산)을 담당합니다." },
+      { term: "디버깅 (Debugging)", desc: "프로그램의 오류(버그)를 찾아 고치는 과정. 브라우저 F12 콘솔의 빨간 글씨를 복사해 AI에게 묻는 것이 가장 빠른 지름길입니다." },
+      { term: "localStorage", desc: "별도의 서버나 데이터베이스 없이 브라우저 안에 데이터를 저장해 새로고침해도 기록이 남게 해주는 기능" },
+      { term: "API (Application Programming Interface)", desc: "프로그램과 프로그램이 서로 대화를 주고받는 창구. 4일차에서는 파이썬이 Ollama(`localhost:11434`)에게 질문할 때 사용합니다." },
+      { term: "MVP (최소 기능 제품)", desc: "처음부터 완벽한 앱을 만들기보다 핵심 기능 2~3개만 담아 빠르게 완성해 테스트해보는 첫 번째 버전" }
+    ];
+
+    const STORAGE_KEY = "jg_vibe_state_v1";
+    let state = {
+      activeTab: "curriculum",
+      activeDay: 1,
+      activePeriodId: "d1p1",
+      completedPeriods: [],
+      completedSteps: [],
+      completedSetup: [],
+      promptFilterDay: "all",
+      customPrompts: [],
+      editedPrompts: {},
+      activeAppendixPeriod: "ap1",
+      completedAppendixSteps: [],
+      searchQuery: "",
+      dark: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.customPrompts)) state.customPrompts = [];
+          if (!Array.isArray(state.completedAppendixSteps)) state.completedAppendixSteps = [];
+          if (!state.editedPrompts || typeof state.editedPrompts !== "object") state.editedPrompts = {};
+        }
+      } catch (e) {}
+      if (state.dark) {
+        document.documentElement.classList.add("dark");
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toast-msg");
+      if (!toast || !toastMsg) return;
+      toastMsg.textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 2200);
+    }
+
+    function copyText(text, label = "클립보드에 복사되었습니다.") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(label);
+        }).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        showToast(label);
+      } catch (e) {
+        showToast("복사에 실패했습니다. 직접 드래그해 복사해주세요.");
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateProgress() {
+      const done = state.completedPeriods.length;
+      const pct = Math.round((done / 15) * 100);
+      document.getElementById("progress-text").textContent = `${done}/15 (${pct}%)`;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+    }
+
+    function renderNav() {
+      document.querySelectorAll(".nav-tab").forEach(btn => {
+        const tab = btn.dataset.tab;
+        const active = tab === state.activeTab;
+        if (active) {
+          btn.className = "nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition bg-indigo-600 text-white shadow-sm";
+        } else {
+          btn.className = "nav-tab flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold transition muted-surface sub-text hover:text-indigo-600 dark:hover:text-indigo-400";
+        }
+      });
+
+      ["curriculum", "setup", "prompts", "faq", "appendix"].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === state.activeTab) el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      });
+    }
+
+    function getMatchingPeriods(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) return null;
+      const matchedIds = new Set();
+      COURSE_DATA.forEach(d => {
+        d.periods.forEach(p => {
+          const blob = [
+            d.title, p.title, p.goal, p.analogyTitle, p.analogyDesc,
+            ...p.steps, ...p.prompts.map(pr => pr.label + " " + pr.text),
+            p.checkpoint, ...p.mistakes, p.challenge
+          ].join(" ").toLowerCase();
+          if (blob.includes(q)) matchedIds.add(p.id);
+        });
+      });
+      return matchedIds;
+    }
+
+    function renderCurriculum() {
+      const matchedIds = getMatchingPeriods(state.searchQuery);
+      const banner = document.getElementById("search-banner");
+      if (matchedIds !== null) {
+        banner.classList.remove("hidden");
+        banner.classList.add("flex");
+        document.getElementById("search-count").textContent = matchedIds.size;
+      } else {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      }
+
+      const daySelector = document.getElementById("day-selector");
+      daySelector.innerHTML = COURSE_DATA.map(d => {
+        const isActive = d.day === state.activeDay;
+        const doneCount = d.periods.filter(p => state.completedPeriods.includes(p.id)).length;
+        const matchCount = matchedIds ? d.periods.filter(p => matchedIds.has(p.id)).length : null;
+        return `
+          <button type="button" data-day="${d.day}" class="day-card group relative overflow-hidden rounded-2xl p-4 text-left transition ${isActive ? 'ring-2 ring-indigo-500 card-surface shadow-md' : 'card-surface hover:border-indigo-300 dark:hover:border-indigo-700'}">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="inline-flex items-center rounded-lg bg-gradient-to-r ${d.color} px-2.5 py-0.5 text-xs font-bold text-white">${d.day}일차</span>
+              <span class="text-xs font-semibold sub-text">${doneCount}/3 완료</span>
+            </div>
+            <div class="text-sm font-bold leading-snug group-hover:text-indigo-600 dark:group-hover:text-indigo-400">${escapeHtml(d.title)}</div>
+            <div class="mt-1 text-xs sub-text line-clamp-1">${escapeHtml(d.subtitle)}</div>
+            ${matchCount !== null ? `<div class="mt-2 inline-block rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">검색 일치 ${matchCount}개</div>` : ''}
+          </button>
+        `;
+      }).join("");
+
+      const currentDay = COURSE_DATA.find(d => d.day === state.activeDay) || COURSE_DATA[0];
+      if (!currentDay.periods.some(p => p.id === state.activePeriodId)) {
+        state.activePeriodId = currentDay.periods[0].id;
+      }
+
+      document.getElementById("aside-day-title").textContent = `${currentDay.day}일차 교시 목록`;
+      document.getElementById("day-teacher-tip").textContent = currentDay.teacherTip;
+
+      const periodList = document.getElementById("period-list");
+      periodList.innerHTML = currentDay.periods.map(p => {
+        const isActive = p.id === state.activePeriodId;
+        const isDone = state.completedPeriods.includes(p.id);
+        const isMatch = matchedIds ? matchedIds.has(p.id) : true;
+        return `
+          <button type="button" data-period="${p.id}" class="period-btn flex w-full items-start gap-3 rounded-xl p-3 text-left transition ${isActive ? 'bg-indigo-50 ring-1 ring-indigo-500 dark:bg-indigo-950/60' : 'muted-surface hover:opacity-90'} ${!isMatch ? 'opacity-45' : ''}">
+            <div class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${isDone ? 'bg-emerald-500 text-white' : (isActive ? 'bg-indigo-600 text-white' : 'bg-slate-300 text-slate-700 dark:bg-slate-700 dark:text-slate-200')}">
+              ${isDone ? '✓' : p.num.replace('교시', '')}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${p.num} · ${p.duration}</span>
+              </div>
+              <div class="mt-0.5 text-sm font-bold leading-snug">${escapeHtml(p.title)}</div>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const p = currentDay.periods.find(item => item.id === state.activePeriodId) || currentDay.periods[0];
+      const isPeriodDone = state.completedPeriods.includes(p.id);
+      const detail = document.getElementById("period-detail");
+      detail.innerHTML = `
+        <div class="space-y-5">
+          <div class="rounded-2xl p-5 sm:p-6 card-surface">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-lg bg-gradient-to-r ${currentDay.color} px-2.5 py-0.5 text-xs font-bold text-white">${currentDay.day}일차 ${p.num}</span>
+                  <span class="rounded-lg px-2.5 py-0.5 text-xs font-semibold muted-surface sub-text">${p.duration}</span>
+                </div>
+                <h2 class="mt-2 text-xl font-extrabold tracking-tight sm:text-2xl">${escapeHtml(p.title)}</h2>
+                <p class="mt-2 text-sm leading-relaxed sub-text"><strong class="text-slate-900 dark:text-slate-100">학습 목표:</strong> ${escapeHtml(p.goal)}</p>
+              </div>
+              <button type="button" id="btn-toggle-period" data-id="${p.id}" class="flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${isPeriodDone ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                <i data-lucide="${isPeriodDone ? 'check-circle-2' : 'circle'}" class="h-4 w-4"></i>
+                ${isPeriodDone ? '수업 완료됨' : '이 교시 완료 표시'}
+              </button>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+              ${p.timeline.map(t => `<span class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium muted-surface sub-text"><i data-lucide="clock" class="h-3 w-3 text-indigo-500"></i>${escapeHtml(t)}</span>`).join("")}
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900/60 dark:bg-amber-950/30">
+            <div class="flex items-start gap-3">
+              <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+                <i data-lucide="sparkles" class="h-5 w-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-amber-900 dark:text-amber-300">고등학생 눈높이 핵심 비유: ${escapeHtml(p.analogyTitle)}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-amber-950/85 dark:text-amber-100/85">${escapeHtml(p.analogyDesc)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl p-5 sm:p-6 card-surface">
+            <h3 class="mb-4 flex items-center gap-2 text-base font-extrabold">
+              <i data-lucide="list-checks" class="h-5 w-5 text-indigo-600 dark:text-indigo-400"></i>단계별 따라하기 (클릭해 체크)
+            </h3>
+            <div class="space-y-2.5">
+              ${p.steps.map((step, idx) => {
+                const sid = `${p.id}_s${idx}`;
+                const checked = state.completedSteps.includes(sid);
+                return `
+                  <button type="button" data-step="${sid}" class="step-toggle flex w-full items-start gap-3 rounded-xl p-3 text-left transition ${checked ? 'bg-emerald-50/80 dark:bg-emerald-950/30' : 'muted-surface hover:opacity-90'}">
+                    <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-400 text-slate-500'}">
+                      ${checked ? '✓' : idx + 1}
+                    </span>
+                    <span class="text-sm leading-relaxed ${checked ? 'line-through opacity-70' : ''}">${escapeHtml(step)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="flex items-center gap-2 text-base font-extrabold">
+              <i data-lucide="terminal" class="h-5 w-5 text-teal-600 dark:text-teal-400"></i>GitHub Copilot Chat(Ollama 연결)에 바로 복사해 쓰는 실전 프롬프트
+            </h3>
+            ${p.prompts.map((rawPr, idx) => {
+              const pidKey = `${p.id}_${idx}`;
+              const pr = state.editedPrompts[pidKey] ? { ...rawPr, ...state.editedPrompts[pidKey] } : rawPr;
+              return `
+              <div class="rounded-2xl p-5 card-surface">
+                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="rounded-md bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300">${escapeHtml(pr.category)}</span>
+                    <span class="text-sm font-bold">${idx + 1}. ${escapeHtml(pr.label)}</span>
+                  </div>
+                  <button type="button" data-copy-prompt="${pidKey}" class="btn-copy-prompt inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500">
+                    <i data-lucide="copy" class="h-3.5 w-3.5"></i>프롬프트 복사
+                  </button>
+                </div>
+                <pre class="prompt-pre rounded-xl p-4 text-sm leading-relaxed muted-surface">${escapeHtml(pr.text)}</pre>
+                <p class="mt-2.5 flex items-start gap-1.5 text-xs sub-text">
+                  <i data-lucide="info" class="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-500"></i>
+                  <span>${escapeHtml(pr.tip)}</span>
+                </p>
+              </div>
+            `; }).join("")}
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="rounded-2xl p-5 card-surface">
+              <h4 class="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
+                <i data-lucide="check-square" class="h-4 w-4"></i>완성 체크포인트
+              </h4>
+              <p class="text-sm leading-relaxed sub-text">${escapeHtml(p.checkpoint)}</p>
+              <h4 class="mb-2 mt-4 flex items-center gap-1.5 text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                <i data-lucide="rocket" class="h-4 w-4"></i>빠른 학생용 도전 미션
+              </h4>
+              <p class="text-sm leading-relaxed sub-text">${escapeHtml(p.challenge)}</p>
+            </div>
+
+            <div class="rounded-2xl p-5 card-surface">
+              <h4 class="mb-2.5 flex items-center gap-1.5 text-sm font-extrabold text-rose-600 dark:text-rose-400">
+                <i data-lucide="alert-triangle" class="h-4 w-4"></i>자주 하는 실수 &amp; 해결 팁
+              </h4>
+              <ul class="space-y-2 text-sm leading-relaxed sub-text">
+                ${p.mistakes.map(m => `<li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"></span><span>${escapeHtml(m)}</span></li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const bonusWrap = document.getElementById("day-bonus-labs");
+      const bonus = DAY_BONUS_DATA[currentDay.day];
+      if (bonusWrap && bonus) {
+        const stApp = bonus.streamlit;
+        const tmApp = bonus.teachableMachine;
+        bonusWrap.innerHTML = `
+          <div class="rounded-2xl p-5 sm:p-6 card-surface">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="rounded-md bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-950 dark:text-rose-300">🐍 ${currentDay.day}일차 Streamlit 재미있는 웹앱</span>
+                  <span class="rounded-md px-2.5 py-0.5 text-xs font-semibold muted-surface sub-text">${escapeHtml(stApp.badge)}</span>
+                </div>
+                <h3 class="mt-2 text-lg font-extrabold">${escapeHtml(stApp.title)}</h3>
+                <p class="mt-1 text-sm sub-text">${escapeHtml(stApp.desc)}</p>
+              </div>
+              <div class="flex shrink-0 flex-wrap gap-2">
+                <button type="button" data-copy-raw="${escapeHtml(stApp.runCmd)}" class="btn-copy-raw inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold muted-surface hover:text-indigo-600">
+                  <i data-lucide="terminal" class="h-3.5 w-3.5"></i>실행 명령어 복사
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div class="space-y-3 lg:col-span-6">
+                <div class="rounded-xl p-4 muted-surface">
+                  <div class="mb-2 text-xs font-extrabold text-indigo-600 dark:text-indigo-400">따라하기 순서 (${escapeHtml(stApp.filename)})</div>
+                  <ol class="space-y-1.5 text-xs leading-relaxed sub-text">
+                    ${stApp.steps.map((s, i) => `<li><strong>${i + 1}.</strong> ${escapeHtml(s)}</li>`).join("")}
+                  </ol>
+                  <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+                    <span class="rounded bg-slate-900 px-2 py-1 font-mono text-white dark:bg-slate-800">${escapeHtml(stApp.installCmd)}</span>
+                    <span class="rounded bg-indigo-600 px-2 py-1 font-mono text-white">${escapeHtml(stApp.runCmd)}</span>
+                  </div>
+                </div>
+
+                <div class="rounded-xl p-4 muted-surface">
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">Copilot Chat 프롬프트</span>
+                    <button type="button" data-copy-raw="${escapeHtml(stApp.prompt)}" class="btn-copy-raw rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600">복사</button>
+                  </div>
+                  <p class="whitespace-pre-line text-xs leading-relaxed">${escapeHtml(stApp.prompt)}</p>
+                </div>
+              </div>
+
+              <div class="lg:col-span-6">
+                <div class="flex h-full flex-col rounded-xl p-4 muted-surface">
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold">바로 실행해보는 완성 예시 코드 (${escapeHtml(stApp.filename)})</span>
+                    <button type="button" data-copy-raw="${escapeHtml(stApp.code)}" class="btn-copy-raw rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700">코드 복사</button>
+                  </div>
+                  <pre class="flex-1 overflow-x-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100"><code>${escapeHtml(stApp.code)}</code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${tmApp ? `
+            <div class="rounded-2xl border-2 border-indigo-200 p-5 sm:p-6 card-surface dark:border-indigo-900">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-indigo-600 px-2.5 py-0.5 text-xs font-bold text-white">📷 1일차 특별 추가</span>
+                <span class="rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(tmApp.badge)}</span>
+              </div>
+              <h3 class="mt-2 text-lg font-extrabold">${escapeHtml(tmApp.title)}</h3>
+              <p class="mt-1 text-sm sub-text">${escapeHtml(tmApp.desc)}</p>
+
+              <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div class="space-y-3 lg:col-span-6">
+                  <div class="rounded-xl p-4 muted-surface">
+                    <div class="mb-2 text-xs font-extrabold text-indigo-600 dark:text-indigo-400">VS Code + Copilot 구현 4단계 (${escapeHtml(tmApp.filename)})</div>
+                    <ul class="space-y-2 text-xs leading-relaxed sub-text">
+                      ${tmApp.steps.map(s => `<li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500"></span><span>${escapeHtml(s)}</span></li>`).join("")}
+                    </ul>
+                  </div>
+                  <div class="rounded-xl p-4 muted-surface">
+                    <div class="mb-2 text-xs font-extrabold text-amber-600 dark:text-amber-400">실습 핵심 체크 팁</div>
+                    <ul class="space-y-1.5 text-xs leading-relaxed sub-text">
+                      ${tmApp.tips.map(t => `<li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"></span><span>${escapeHtml(t)}</span></li>`).join("")}
+                    </ul>
+                  </div>
+                </div>
+
+                <div class="lg:col-span-6">
+                  <div class="flex h-full flex-col rounded-xl p-4 muted-surface">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-teal-600 dark:text-teal-400">VS Code Copilot Chat 프롬프트 (Ask 모드)</span>
+                      <button type="button" data-copy-raw="${escapeHtml(tmApp.prompt)}" class="btn-copy-raw rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600">프롬프트 복사</button>
+                    </div>
+                    <p class="whitespace-pre-line text-xs leading-relaxed">${escapeHtml(tmApp.prompt)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        `;
+      }
+    }
+
+    function renderSetup() {
+      const doneCount = state.completedSetup.length;
+      const container = document.getElementById("view-setup");
+      container.innerHTML = `
+        <div class="rounded-2xl p-6 card-surface">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <span class="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300">100% 무료 로컬 AI 환경</span>
+              <h2 class="mt-1.5 text-xl font-extrabold">Ollama + VS Code + GitHub Copilot 사전 세팅 체크리스트</h2>
+              <p class="mt-1 text-sm sub-text">유료 구독이나 API 키 없이 학교 실습실 PC에서 바로 바이브코딩을 시작하는 6단계입니다.</p>
+            </div>
+            <div class="rounded-xl px-4 py-2 text-sm font-bold muted-surface">
+              준비 완료: <span class="text-teal-600 dark:text-teal-400">${doneCount}/${SETUP_STEPS.length}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          ${SETUP_STEPS.map(s => {
+            const checked = state.completedSetup.includes(s.id);
+            return `
+              <div class="flex flex-col justify-between rounded-2xl p-5 card-surface ${checked ? 'ring-1 ring-emerald-500' : ''}">
+                <div>
+                  <div class="flex items-start justify-between gap-3">
+                    <h3 class="text-base font-extrabold">${escapeHtml(s.title)}</h3>
+                    <button type="button" data-setup="${s.id}" class="setup-toggle flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 sub-text hover:border-indigo-500'}">
+                      ${checked ? '✓' : ''}
+                    </button>
+                  </div>
+                  <p class="mt-2 text-sm leading-relaxed sub-text">${escapeHtml(s.desc)}</p>
+                </div>
+                <div class="mt-4 space-y-2">
+                  ${s.cmd ? `
+                    <div class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 muted-surface">
+                      <code class="text-xs font-semibold">${escapeHtml(s.cmd)}</code>
+                      <button type="button" data-copy-raw="${escapeHtml(s.cmd)}" class="btn-copy-raw rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600">복사</button>
+                    </div>
+                  ` : ''}
+                  ${s.linkUrl ? `
+                    <a href="${s.linkUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                      ${escapeHtml(s.linkText)} <i data-lucide="external-link" class="h-3 w-3"></i>
+                    </a>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function getAllPromptsList() {
+      const allPrompts = [];
+      COURSE_DATA.forEach(d => {
+        d.periods.forEach(p => {
+          p.prompts.forEach((rawPr, idx) => {
+            const id = `${p.id}_${idx}`;
+            const override = state.editedPrompts[id];
+            const pr = override ? { ...rawPr, ...override } : rawPr;
+            allPrompts.push({
+              day: override && override.day ? Number(override.day) : d.day,
+              periodNum: override && override.periodNum ? override.periodNum : p.num,
+              periodTitle: p.title,
+              id,
+              isBuiltin: true,
+              isEdited: Boolean(override),
+              ...pr
+            });
+          });
+        });
+      });
+      state.customPrompts.forEach(cp => {
+        allPrompts.push({
+          day: Number(cp.day) || 1,
+          periodNum: cp.periodNum || "1교시",
+          periodTitle: "사용자 추가 프롬프트",
+          id: cp.id,
+          isBuiltin: false,
+          isEdited: false,
+          category: cp.category || "기타",
+          label: cp.label,
+          text: cp.text,
+          tip: cp.tip || ""
+        });
+      });
+      return allPrompts;
+    }
+
+    function exportPromptsData() {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        customPrompts: state.customPrompts,
+        editedPrompts: state.editedPrompts
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "joongang_prompts.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("프롬프트 파일(joongang_prompts.json)을 내보냈습니다.");
+    }
+
+    function handleImportFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(String(ev.target.result || "{}"));
+          if (!data || (typeof data !== "object") || (!Array.isArray(data.customPrompts) && (!data.editedPrompts || typeof data.editedPrompts !== "object"))) {
+            showToast("올바른 프롬프트 JSON 파일 형식이 아닙니다.");
+            return;
+          }
+          if (Array.isArray(data.customPrompts)) {
+            const existingIds = new Set(state.customPrompts.map(cp => cp.id));
+            data.customPrompts.forEach(cp => {
+              if (cp && cp.label && cp.text) {
+                if (existingIds.has(cp.id)) {
+                  const idx = state.customPrompts.findIndex(x => x.id === cp.id);
+                  if (idx >= 0) state.customPrompts[idx] = cp;
+                } else {
+                  state.customPrompts.push(cp);
+                  existingIds.add(cp.id);
+                }
+              }
+            });
+          }
+          if (data.editedPrompts && typeof data.editedPrompts === "object") {
+            state.editedPrompts = { ...state.editedPrompts, ...data.editedPrompts };
+          }
+          saveState();
+          renderAll();
+          showToast("프롬프트를 성공적으로 가져왔습니다!");
+        } catch (err) {
+          showToast("JSON 파일을 읽는 중 오류가 발생했습니다.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openPromptModal(mode, promptId = "") {
+      const modal = document.getElementById("prompt-modal");
+      const errEl = document.getElementById("pm-error");
+      const titleEl = document.getElementById("pm-modal-title");
+      const resetBtn = document.getElementById("btn-pm-reset");
+      const dayEl = document.getElementById("pm-day");
+      const periodEl = document.getElementById("pm-period");
+      const catEl = document.getElementById("pm-category");
+      const labelEl = document.getElementById("pm-label");
+      const textEl = document.getElementById("pm-text");
+      const tipEl = document.getElementById("pm-tip");
+      const idEl = document.getElementById("pm-id");
+      const builtinEl = document.getElementById("pm-is-builtin");
+
+      errEl.classList.add("hidden");
+      errEl.textContent = "";
+
+      if (mode === "edit" && promptId) {
+        const item = getAllPromptsList().find(x => x.id === promptId);
+        if (!item) return;
+        titleEl.textContent = "프롬프트 편집";
+        idEl.value = item.id;
+        builtinEl.value = item.isBuiltin ? "true" : "false";
+        dayEl.value = String(item.day);
+        periodEl.value = item.periodNum;
+        catEl.value = item.category;
+        labelEl.value = item.label;
+        textEl.value = item.text;
+        tipEl.value = item.tip || "";
+        dayEl.disabled = item.isBuiltin;
+        periodEl.disabled = item.isBuiltin;
+        resetBtn.classList.toggle("hidden", !(item.isBuiltin && item.isEdited));
+      } else {
+        titleEl.textContent = "새 프롬프트 추가";
+        idEl.value = "";
+        builtinEl.value = "false";
+        dayEl.value = state.promptFilterDay === "all" ? "1" : state.promptFilterDay;
+        periodEl.value = "1교시";
+        catEl.value = "생성";
+        labelEl.value = "";
+        textEl.value = "";
+        tipEl.value = "";
+        dayEl.disabled = false;
+        periodEl.disabled = false;
+        resetBtn.classList.add("hidden");
+      }
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      labelEl.focus();
+    }
+
+    function closePromptModal() {
+      const modal = document.getElementById("prompt-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function renderPrompts() {
+      const allPrompts = getAllPromptsList();
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = allPrompts.filter(item => {
+        const dayOk = state.promptFilterDay === "all" || String(item.day) === String(state.promptFilterDay);
+        const searchOk = !q || (item.label + " " + item.text + " " + item.periodTitle + " " + (item.tip || "")).toLowerCase().includes(q);
+        return dayOk && searchOk;
+      });
+
+      const container = document.getElementById("view-prompts");
+      container.innerHTML = `
+        <div class="flex flex-col gap-3 rounded-2xl p-5 card-surface lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h2 class="text-xl font-extrabold">실전 프롬프트 라이브러리 (총 ${allPrompts.length}선)</h2>
+            <p class="mt-1 text-sm sub-text">Windows CPU 환경에서도 빠르게 생성되도록 경량화한 전체 프롬프트 모음입니다. 새 프롬프트를 추가하거나 기존 프롬프트를 편집해 보세요.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${["all", "1", "2", "3", "4", "5"].map(f => `
+                <button type="button" data-pfilter="${f}" class="pfilter-btn rounded-lg px-3 py-1.5 text-xs font-bold transition ${state.promptFilterDay === f ? 'bg-indigo-600 text-white' : 'muted-surface sub-text hover:text-indigo-600'}">
+                  ${f === "all" ? "전체" : f + "일차"}
+                </button>
+              `).join("")}
+            </div>
+            <button id="btn-export-prompts" type="button" class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition muted-surface sub-text hover:text-indigo-600">
+              <i data-lucide="download" class="h-4 w-4"></i>내보내기
+            </button>
+            <button id="btn-import-prompts" type="button" class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold transition muted-surface sub-text hover:text-indigo-600">
+              <i data-lucide="upload" class="h-4 w-4"></i>가져오기
+            </button>
+            <input id="import-file-input" type="file" accept=".json,application/json" class="hidden" />
+            <button id="btn-open-add-prompt" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700">
+              <i data-lucide="plus" class="h-4 w-4"></i>새 프롬프트 추가
+            </button>
+          </div>
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="rounded-2xl p-10 text-center card-surface">
+            <p class="text-sm font-semibold sub-text">조건에 맞는 프롬프트가 없습니다.</p>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            ${filtered.map(item => `
+              <div class="flex flex-col justify-between rounded-2xl p-5 card-surface">
+                <div>
+                  <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${item.day}일차 ${escapeHtml(item.periodNum)}</span>
+                      <span class="rounded-md bg-teal-50 px-2 py-0.5 text-xs font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300">${escapeHtml(item.category)}</span>
+                      ${!item.isBuiltin ? `<span class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">직접 추가</span>` : ''}
+                      ${item.isEdited ? `<span class="rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-bold text-purple-700 dark:bg-purple-950 dark:text-purple-300">편집됨</span>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-edit-prompt="${escapeHtml(item.id)}" class="btn-edit-prompt inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold muted-surface sub-text hover:text-indigo-600">
+                        <i data-lucide="pencil" class="h-3 w-3"></i>편집
+                      </button>
+                      ${!item.isBuiltin ? `
+                        <button type="button" data-delete-prompt="${escapeHtml(item.id)}" class="btn-delete-prompt inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300">
+                          <i data-lucide="trash-2" class="h-3 w-3"></i>삭제
+                        </button>
+                      ` : ''}
+                      <button type="button" data-copy-raw="${escapeHtml(item.text)}" class="btn-copy-raw inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600">
+                        <i data-lucide="copy" class="h-3 w-3"></i>복사
+                      </button>
+                    </div>
+                  </div>
+                  <h3 class="text-sm font-extrabold">${escapeHtml(item.label)}</h3>
+                  <pre class="prompt-pre mt-2.5 rounded-xl p-3.5 text-xs leading-relaxed muted-surface">${escapeHtml(item.text)}</pre>
+                </div>
+                ${item.tip ? `<p class="mt-2.5 text-xs sub-text">💡 ${escapeHtml(item.tip)}</p>` : ''}
+              </div>
+            `).join("")}
+          </div>
+        `}
+      `;
+    }
+
+    function renderFaq() {
+      const container = document.getElementById("view-faq");
+      container.innerHTML = `
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="space-y-4 lg:col-span-7">
+            <div class="rounded-2xl p-5 card-surface">
+              <h2 class="text-lg font-extrabold">실습실 트러블슈팅 TOP 8</h2>
+              <p class="mt-1 text-sm sub-text">수업 중 가장 자주 발생하는 문제와 즉석 해결 방법입니다.</p>
+            </div>
+            <div class="space-y-3">
+              ${FAQ_ITEMS.map((item, idx) => `
+                <div class="rounded-2xl p-5 card-surface">
+                  <h3 class="text-sm font-extrabold text-rose-600 dark:text-rose-400">Q${idx + 1}. ${escapeHtml(item.q)}</h3>
+                  <p class="mt-2 text-sm leading-relaxed sub-text">${escapeHtml(item.a)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="space-y-4 lg:col-span-5">
+            <div class="rounded-2xl p-5 card-surface">
+              <h2 class="text-lg font-extrabold">고등학생용 필수 용어 10선</h2>
+              <p class="mt-1 text-sm sub-text">수업 시작 전 가볍게 훑어보는 핵심 개념입니다.</p>
+            </div>
+            <div class="space-y-2.5">
+              ${GLOSSARY_ITEMS.map(g => `
+                <div class="rounded-2xl p-4 card-surface">
+                  <div class="text-sm font-extrabold text-indigo-600 dark:text-indigo-400">${escapeHtml(g.term)}</div>
+                  <p class="mt-1 text-xs leading-relaxed sub-text">${escapeHtml(g.desc)}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+
+    const APPENDIX_VIDEOS = [
+      {
+        id: "SmQsepb69Oo",
+        title: "AI 자동화, Aside 어사이드 왕초보 사용법 (20분 완성)",
+        channel: "엄필승, 셀러들의 길잡이",
+        url: "https://www.youtube.com/watch?v=SmQsepb69Oo",
+        tool: "Aside",
+        keyPoint: "주방 밖 심부름 직원 비유, 4가지 초기 설정(알림/Guard/모델 연결/비밀번호), 읽기 전용 작업과 무료 루틴 3개 제한"
+      },
+      {
+        id: "lKvvVOFa6M0",
+        title: "AI 브라우저한테 제 앱을 쓰게 했습니다 | 메타 시니어 엔지니어 Aside 실전 활용",
+        channel: "실밸개발자",
+        url: "https://www.youtube.com/watch?v=lKvvVOFa6M0",
+        tool: "Aside",
+        keyPoint: "Chromium 기반 독립 앱(Windows 베타 지원), Ask Aside 화면 설명, user.md 메모리, 비밀번호 관리자 보안 및 최종 승인"
+      },
+      {
+        id: "mbS8vWyYgmk",
+        title: "Aside 2.0 업데이트, AI가 일하는 화면이 이제 다 보입니다",
+        channel: "시리얼 Sireal",
+        url: "https://www.youtube.com/watch?v=mbS8vWyYgmk",
+        tool: "Aside 2.0",
+        keyPoint: "Agent Activity(실시간 커서·탭 공개), 한국어 UI, Lasso(드래그 번역·요약), 서브 프로필(1시간 자동 로그아웃)"
+      },
+      {
+        id: "aeM5vO82yAQ",
+        title: "왕초보도 따라 하는 어사이드·클로드코드 업무 자동화",
+        channel: "신영선의 AI탐구",
+        url: "https://www.youtube.com/watch?v=aeM5vO82yAQ",
+        tool: "Aside",
+        keyPoint: "에이전트 50개 만들지 말고 1개 중심 + 대시보드·위키로 정리하기, 초보자가 Aside를 먼저 써야 체감이 빠른 이유"
+      },
+      {
+        id: "XZWkgh1Zfow",
+        title: "메타 뮤즈 사용법 | 가입부터 실제로 일 시키기까지",
+        channel: "유쏘굿[YouSoGood]",
+        url: "https://www.youtube.com/watch?v=XZWkgh1Zfow",
+        tool: "Meta Muse",
+        keyPoint: "초대코드 48시간 내 입력, 개인정보(AI 개선) 토글 끄기, 채팅창 비밀번호 직접 입력 금지, '확인했어?' 재검증 습관"
+      },
+      {
+        id: "C0iWWgw1WNU",
+        title: "메타 뮤즈, 지금 당장 쓰세요 (10분 핵심 총정리)",
+        channel: "Jay Choi | 인디해커 라이프",
+        url: "https://www.youtube.com/watch?v=C0iWWgw1WNU&t=33s",
+        tool: "Meta Muse",
+        keyPoint: "클라우드 컴퓨터 내장(웹·모바일 실행), 주간 1억 토큰(초대 10억), Soul & Memory 마크다운 편집, 봇 차단 사이트 한계"
+      },
+      {
+        id: "ChHyFUMXueM",
+        title: "메타 뮤즈 한국 출시 ⚡ 이미지·영상도 만드는 무료 AI 비서",
+        channel: "닥또리",
+        url: "https://www.youtube.com/watch?v=ChHyFUMXueM",
+        tool: "Meta Muse",
+        keyPoint: "PC를 꺼도 24시간 클라우드에서 작동, 이미지 생성 및 최대 30초 영상 생성, 10억 토큰 초대 구조"
+      },
+      {
+        id: "cC66MubP7Xw",
+        title: "메타 뮤즈 사용법: 한국 출시된 AI 에이전트, 설정부터 앱 만들기까지",
+        channel: "tilnote - AI, 테크",
+        url: "https://www.youtube.com/watch?v=cC66MubP7Xw&t=24s",
+        tool: "Meta Muse",
+        keyPoint: "표 정리 → 1장 PDF 변환, 매일 아침 8시 알림 등록·취소, 쇼핑몰 차단/제휴 비교, 말 한 줄로 3분 만에 다이어트 기록 앱 제작"
+      }
+    ];
+
+    const APPENDIX_PERIODS = [
+      {
+        id: "ap1",
+        num: "1교시 (50분)",
+        title: "AI 에이전트 이해 & 안전한 첫 세팅",
+        subtitle: "말만 하는 AI에서 직접 클릭·조사하는 AI 비서로",
+        badge: "개념 + 안전 설정",
+        analogyTitle: "초보자를 위한 비유: '레시피만 알려주는 친구' vs '장보고 손질해 오는 심부름 직원'",
+        analogyDesc: "기존 챗GPT가 '김치찌개 레시피'를 글로 알려주는 수준이었다면, Aside(어사이드)와 Meta Muse(메타 뮤즈)는 실제로 인터넷 창을 열어 검색하고, 표로 정리하고, 내가 시킨 곳까지만 작업을 진행해 두는 AI 에이전트입니다.",
+        toolFocus: "Meta Muse(웹·모바일 클라우드) + Aside(PC 브라우저)",
+        steps: [
+          "1단계 (10분) — 2가지 에이전트 차이 이해: 내 Windows PC에 설치해 화면과 커서를 직접 보며 시키는 'Aside(Windows 베타)'와, 내 PC CPU를 쓰지 않고 클라우드 컴퓨터에서 24시간 돌아가는 'Meta Muse(웹/앱)'의 차이를 비교합니다.",
+          "2단계 (15분) — Meta Muse 가입 및 3대 안전 설정: 웹 또는 스마트폰 앱으로 로그인한 뒤 ① 설정에서 'AI 모델 개선에 도움 주기(학습 허용)' 토글 끄기, ② 메일 발송·결제 전 승인 권한을 '항상 묻기'로 유지하기, ③ 비밀번호는 채팅창에 절대 직접 쓰지 않고 전용 보안 입력창만 사용하기를 확인합니다. (초대코드가 있다면 가입 후 48시간 이내 토큰 메뉴에 입력)",
+          "3단계 (15분) — Aside 설치 및 4가지 핵심 설정: aside.com에서 설치 후 ① 알림 켜기, ② 권한은 반드시 'Guard(가드)' 모드로 시작(중요 동작 전 확인), ③ 기존 구독 모델이 있다면 기본 모델을 'Aside'에서 연결한 모델로 바꿔 무료 크레딧 소진 막기, ④ 크롬 북마크 가져오기(단, 학교 공용 PC에서는 공용 계정 또는 읽기 전용만 사용).",
+          "4단계 (10분) — 첫 읽기 전용 테스트: Aside에서는 단축키 Ctrl+E를 눌러 'Ask Aside'를 열고 현재 보고 있는 뉴스나 문서 페이지를 3줄로 요약시켜 봅니다. Meta Muse에서는 새 대화방에 '안녕, 나는 중앙고 1학년이야. 앞으로 어려운 용어는 쉬운 비유로 3줄씩만 답해 줘'라고 첫 규칙을 알려줍니다."
+        ],
+        prompts: [
+          {
+            label: "Aside 첫 테스트 (Ask Aside, Ctrl+E)",
+            text: "지금 내가 보고 있는 웹페이지의 핵심 내용을 고등학생도 한눈에 이해할 수 있게 3줄로 요약해 줘. 클릭이나 수정은 하지 말고 읽기만 해 줘."
+          },
+          {
+            label: "Meta Muse 첫 세팅 & Soul 기억 입력",
+            text: "나는 고등학교 입문 학습자야. 앞으로 질문하면 1) 결론부터 3줄로 먼저 말해주고, 2) 어려운 IT 용어는 일상 비유를 하나씩 붙여서 설명해 줘. 이 규칙을 기억해 줘."
+          }
+        ],
+        checkpoint: "학교 PC 또는 스마트폰에서 Meta Muse의 'AI 학습 허용' 토글이 꺼져 있고, 권한이 '항상 묻기(Guard)' 상태로 설정되었는지 확인합니다.",
+        mistakes: [
+          "학교 공용 PC의 Aside에 개인 금융·쇼핑 비밀번호를 전부 가져오는 실수 → 공용 PC에서는 읽기 전용 조사만 체험하고, 개인 계정은 로그아웃/삭제하세요.",
+          "Meta Muse 채팅창에 아이디/비밀번호를 글자로 입력하는 실수 → 반드시 에이전트가 띄우는 전용 보안 입력창을 이용해야 AI 기록에 남지 않습니다.",
+          "Aside에서 기본 모델을 바꾸지 않아 자체 크레딧이 금방 닳는 현상 → 기존 ChatGPT/Claude 계정을 연결했다면 기본 모델 선택을 변경하세요."
+        ]
+      },
+      {
+        id: "ap2",
+        num: "2교시 (50분)",
+        title: "읽기 전용 웹 조사·PDF 보고서 & 매일 아침 루틴",
+        subtitle: "정보를 모으고 표·PDF로 정리한 뒤, PC를 꺼도 돌아가는 자동 알림 만들기",
+        badge: "실전 자동화 (2가지)",
+        analogyTitle: "실습 핵심 원칙: '어디서 멈출지'와 '금지할 행동'을 프롬프트에 꼭 적기",
+        analogyDesc: "AI 에이전트에게 '식당 찾아서 예약해 줘'라고 하면 진짜 예약을 시도할 수 있습니다. 초보자는 항상 '표로 정리까지만 하고, 예약·결제·발송은 절대 하지 마'처럼 멈춤 선을 명확히 그어주는 연습이 필요합니다.",
+        toolFocus: "Meta Muse (웹 브라우저 즉시 실습 가능) + Aside 2.0 비교",
+        steps: [
+          "1단계 (20분) — 조건+제약 기반 조사 & 1장 PDF 만들기: Meta Muse에 아래 '조사 프롬프트'를 입력해 우리 지역(창원 등) 고등학생 모임 장소를 표로 정리하게 합니다. 결과가 나오면 이어서 '방금 표를 1장짜리 깔끔한 PDF로 만들어 줘'를 입력해 파일을 받아봅니다.",
+          "2단계 (10분) — AI 팩트체크('확인했어?' 습관): AI는 틀린 가격이나 지난 날짜 정보도 자신 있게 맞다고 답할 수 있습니다. 결과표의 영업시간·가격 중 하나를 찍어 '이 가격과 영업시간이 최신 정보가 맞는지 다시 확인했어? 출처 링크도 같이 알려줘'라고 재검증합니다.",
+          "3단계 (15분) — 24시간 클라우드 루틴 등록 & 취소: Meta Muse에 '매일 아침 7시 30분에 오늘 창원 날씨와 고등학생이 알면 좋은 AI 뉴스 3줄을 알려줘'라고 입력해 스케줄을 등록합니다. 작동 원리(PC를 꺼도 클라우드에서 실행됨)를 확인한 뒤, '방금 만든 아침 7시 30분 알림은 취소해 줘'로 관리하는 법까지 익힙니다.",
+          "4단계 (5분) — Aside 2.0 실시간 화면 & 봇 차단 한계 알기: Aside 2.0의 'Agent Activity'로 AI 커서가 움직이는 모습과 'Lasso'(영역 드래그 번역·요약) 기능을 살펴봅니다. 또한 쿠팡·코레일·네이버 쇼핑(캡차)처럼 AI 봇 접근을 막는 사이트가 존재한다는 점도 함께 이해합니다."
+        ],
+        prompts: [
+          {
+            label: "실습 2-1: 조건+제약 웹 조사 프롬프트",
+            text: "이번 주 토요일 오후에 창원 상남동 근처에서 고등학생 4명이 조용히 팀 과제를 하거나 간식을 먹기 좋은 장소 3곳을 찾아 표(이름, 특징, 예상 비용, 위치)로 정리해 줘. 예약이나 결제는 절대 하지 마."
+          },
+          {
+            label: "실습 2-1 후속: 1장 PDF 보고서 변환",
+            text: "방금 정리해 준 표를 친구들에게 카톡으로 공유하기 좋게 깔끔한 1장짜리 PDF 파일로 만들어 줘."
+          },
+          {
+            label: "실습 2-2: 아침 자동 알림 등록 & 취소",
+            text: "매일 아침 7시 30분에 오늘 창원 날씨와 고등학생에게 도움이 되는 최신 IT·AI 뉴스 3줄을 요약해서 알려줘."
+          }
+        ],
+        checkpoint: "Meta Muse에서 조사 표 → 1장 PDF 변환 결과물을 확인하고, 등록한 아침 루틴을 다시 취소 명령으로 깔끔하게 정리 완료!",
+        mistakes: [
+          "AI가 '확인했습니다'라고 답할 때 무조건 믿는 실수 → 날짜나 금액은 반드시 링크를 열어 내 눈으로 한 번 더 확인하세요.",
+          "쿠팡·코레일 같은 사이트에서 계속 안 된다고 반복 시도 → 봇 차단 정책이 있는 사이트는 로그인·인증이 막히므로, 제휴·허용 사이트나 공식 API/공공데이터를 활용해야 합니다.",
+          "Aside 무료 루틴을 4개 이상 등록하려다 막히는 경우 → Aside 무료 요금제는 루틴 최대 3개까지 지원하며 PC가 켜져 있어야 실행됩니다."
+        ]
+      },
+      {
+        id: "ap3",
+        num: "3교시 (50분)",
+        title: "말 한 줄로 나만의 학습 기록 앱 만들기 & 바이브코딩 연결",
+        subtitle: "노코드 앱 제작 체험 후, VS Code + Copilot 바이브코딩과의 역할 차이 정리하기",
+        badge: "미니 앱 제작 + 회고",
+        analogyTitle: "마무리 관점: '완성품 자판기(Meta Muse)' vs '내 손으로 튜닝하는 작업실(VS Code)'",
+        analogyDesc: "Meta Muse는 말 한 줄로 약 3분 만에 버튼과 저장 공간까지 갖춘 작은 웹페이지를 뽑아줍니다. 반면 우리가 15시간 본수업에서 배운 VS Code + Ollama 방식은 코드를 내 PC에 파일로 소장하고 내 마음대로 세밀하게 고칠 수 있는 진짜 개발자의 작업실입니다.",
+        toolFocus: "Meta Muse (Library 앱 제작) + VS Code 비교 회고",
+        steps: [
+          "1단계 (20분) — 말 한 줄로 나만의 미니 웹앱 만들기: Meta Muse에 아래 '학습 기록 앱 프롬프트'를 입력합니다. AI가 화면(UI)과 데이터 저장 공간(DB)을 만들고 스스로 테스트까지 돌리는 과정(약 2~3분)을 구경합니다.",
+          "2단계 (15분) — 직접 입력 및 수정 요청하기: 완성된 페이지를 Library에서 열어 오늘 공부한 과목(예: 수학 60분, 영어 40분)을 직접 입력해 보고 그래프가 그려지는지 확인합니다. 이어서 '다크 모드 버튼도 하나 추가해 줘'처럼 추가 수정을 요청해 봅니다.",
+          "3단계 (10분) — 이미지·짧은 영상 제작 맛보기(선택): 주간 무료 토큰(기본 1억 토큰)이 넉넉하므로, '방금 만든 내 학습 앱을 홍보하는 귀여운 포스터 이미지를 1장 만들어 줘'로 이미지 생성 기능도 가볍게 체험합니다.",
+          "4단계 (5분) — 3대 도구 선택 지도 완성하기: ① 눈앞의 브라우저 단순 반복 작업은 'Aside', ② PC 꺼도 돌아가는 24시간 알림·빠른 프로토타입·PDF·이미지는 'Meta Muse', ③ 내 파일로 영구 소장하고 코드를 깊이 제어할 때는 'VS Code + Copilot(Ollama)'를 쓰는 나만의 기준을 정리합니다."
+        ],
+        prompts: [
+          {
+            label: "실습 3-1: 1줄 학습 기록 미니 웹앱 만들기",
+            text: "매일 공부한 과목, 공부 시간(분), 오늘의 한 줄 소감을 입력하면 아래에 기록이 쌓이고 과목별 막대그래프로 보여주는 간단한 고등학생 학습 기록 페이지를 만들어 줘."
+          },
+          {
+            label: "실습 3-2: 만든 앱 기능 1개 추가하기",
+            text: "방금 만든 학습 기록 페이지에서 오늘 총 공부 시간을 상단에 큰 숫자로 합산해서 보여주고, 잘못 입력한 기록을 지우는 삭제 버튼도 추가해 줘."
+          },
+          {
+            label: "실습 3-3: (선택) 동아리 홍보 포스터 이미지",
+            text: "고등학교 AI 바이브코딩 동아리 신입생 모집 포스터에 쓸 만한 밝고 세련된 일러스트 이미지를 한 장 만들어 줘. 글자는 넣지 말아 줘."
+          }
+        ],
+        checkpoint: "나만의 학습 기록 웹앱에 2개 이상의 과목 데이터를 직접 입력해 그래프가 그려지는 것을 확인하고, 3가지 도구의 쓰임새를 설명할 수 있으면 특강 완료!",
+        mistakes: [
+          "복잡한 학교 전체 시스템이나 대형 게임을 Meta Muse 한 줄로 만들려는 시도 → 간단한 기록장·계산기·프로토타입에 강하며, 정교한 멀티파일 코딩은 VS Code 같은 전용 도구가 훨씬 적합합니다.",
+          "무료 토큰을 아끼려고 아예 실행을 안 해보는 경우 → 주간 1억 토큰 중 간단한 작업 10개 + 앱 2개를 만들어도 약 3% 수준만 쓰므로 부담 없이 실험해 봐도 됩니다.",
+          "생성된 결과물만 보고 원리를 안 묻고 넘어가는 습관 → '이 앱의 기록은 어디에 저장되는 거야?'라고 한 번 더 물어보면 본수업(localStorage, DB) 지식과 연결됩니다."
+        ]
+      }
+    ];
+
+    function renderAppendix() {
+      const container = document.getElementById("view-appendix");
+      const activeP = APPENDIX_PERIODS.find(p => p.id === state.activeAppendixPeriod) || APPENDIX_PERIODS[0];
+      const totalSteps = APPENDIX_PERIODS.reduce((acc, p) => acc + p.steps.length, 0);
+      const doneSteps = state.completedAppendixSteps.length;
+
+      container.innerHTML = `
+        <div class="rounded-2xl p-6 card-surface">
+          <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">부록 · 3시간 특별 실습</span>
+                <span class="rounded-md bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300">유튜브 8개 영상 근거</span>
+                <span class="rounded-md bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">초급 고등학생 눈높이</span>
+              </div>
+              <h2 class="mt-2 text-xl font-extrabold sm:text-2xl">AI 에이전트 브라우저(Aside) &amp; 개인 AI 비서(Meta Muse) 3시간 입문</h2>
+              <p class="mt-1 text-sm sub-text">코드를 직접 짜지 않고도 웹 조사, PDF 보고서, 아침 자동 알림, 1줄 미니 웹앱까지 체험하는 3교시 보충 실습 과정입니다.</p>
+            </div>
+            <div class="shrink-0 rounded-xl px-4 py-2.5 text-sm font-bold muted-surface">
+              특강 실습 진행도: <span class="text-indigo-600 dark:text-indigo-400">${doneSteps}/${totalSteps} 단계</span>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+            <div class="rounded-xl p-4 muted-surface">
+              <div class="flex items-center gap-2 text-sm font-extrabold text-indigo-600 dark:text-indigo-400">
+                <i data-lucide="globe" class="h-4 w-4"></i>Aside (어사이드)
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed sub-text">내 PC에 설치하는 Chromium 기반 AI 브라우저(Windows 베타 지원). AI가 마우스로 탭을 여는 화면을 실시간(Agent Activity)으로 보며 시킵니다. 무료 루틴 최대 3개.</p>
+            </div>
+            <div class="rounded-xl p-4 muted-surface">
+              <div class="flex items-center gap-2 text-sm font-extrabold text-teal-600 dark:text-teal-400">
+                <i data-lucide="cloud" class="h-4 w-4"></i>Meta Muse (메타 뮤즈)
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed sub-text">클라우드 컴퓨터에서 24시간 돌아가는 무료 AI 비서(웹·모바일). PC CPU를 쓰지 않고 주간 1억 토큰(초대 10억)으로 표·PDF·알림·이미지·1줄 미니앱까지 만듭니다.</p>
+            </div>
+            <div class="rounded-xl p-4 muted-surface">
+              <div class="flex items-center gap-2 text-sm font-extrabold text-rose-600 dark:text-rose-400">
+                <i data-lucide="shield-alert" class="h-4 w-4"></i>필수 안전 4대 수칙
+              </div>
+              <p class="mt-1.5 text-xs leading-relaxed sub-text">① AI 학습 허용 토글 끄기 ② 권한은 <strong>Guard / 항상 묻기</strong> ③ 채팅창에 비밀번호 입력 금지 ④ "예약·결제 금지" 멈춤 선 명시 + "확인했어?" 재검증.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+          ${APPENDIX_PERIODS.map(p => {
+            const isActive = p.id === activeP.id;
+            const pDone = p.steps.filter((_, i) => state.completedAppendixSteps.includes(`${p.id}_s${i}`)).length;
+            return `
+              <button type="button" data-appendix-period="${p.id}" class="appendix-period-btn rounded-2xl p-4 text-left transition card-surface ${isActive ? 'ring-2 ring-indigo-600 shadow-md' : 'hover:border-indigo-300'}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rounded-md px-2 py-0.5 text-xs font-bold ${isActive ? 'bg-indigo-600 text-white' : 'muted-surface sub-text'}">${escapeHtml(p.num)}</span>
+                  <span class="text-xs font-semibold sub-text">${pDone}/${p.steps.length} 완료</span>
+                </div>
+                <h3 class="mt-2 text-sm font-extrabold">${escapeHtml(p.title)}</h3>
+                <p class="mt-1 text-xs sub-text">${escapeHtml(p.subtitle)}</p>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div class="space-y-5 lg:col-span-8">
+            <div class="rounded-2xl p-6 card-surface">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(activeP.num)}</span>
+                <span class="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">${escapeHtml(activeP.badge)}</span>
+                <span class="text-xs font-medium sub-text">실습 도구: ${escapeHtml(activeP.toolFocus)}</span>
+              </div>
+              <h3 class="mt-2 text-xl font-extrabold">${escapeHtml(activeP.title)}</h3>
+              <p class="mt-1 text-sm sub-text">${escapeHtml(activeP.subtitle)}</p>
+
+              <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
+                <div class="flex items-center gap-1.5 text-xs font-extrabold text-amber-800 dark:text-amber-300">
+                  <i data-lucide="lightbulb" class="h-4 w-4"></i>${escapeHtml(activeP.analogyTitle)}
+                </div>
+                <p class="mt-1.5 text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">${escapeHtml(activeP.analogyDesc)}</p>
+              </div>
+            </div>
+
+            <div class="rounded-2xl p-6 card-surface">
+              <h4 class="mb-3 flex items-center gap-2 text-base font-extrabold">
+                <i data-lucide="list-checks" class="h-4 w-4 text-indigo-600"></i>단계별 따라하기 실습 (클릭하여 체크)
+              </h4>
+              <div class="space-y-2.5">
+                ${activeP.steps.map((st, idx) => {
+                  const sid = `${activeP.id}_s${idx}`;
+                  const checked = state.completedAppendixSteps.includes(sid);
+                  return `
+                    <button type="button" data-appendix-step="${sid}" class="appendix-step-toggle flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition ${checked ? 'border-emerald-500/60 bg-emerald-50/50 dark:bg-emerald-950/20' : 'muted-surface hover:border-indigo-300'}" style="border-color: var(--border-color);">
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold ${checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300 sub-text'}">
+                        ${checked ? '✓' : idx + 1}
+                      </span>
+                      <span class="text-sm leading-relaxed ${checked ? 'line-through opacity-70' : ''}">${escapeHtml(st)}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="rounded-2xl p-6 card-surface">
+              <h4 class="mb-3 flex items-center gap-2 text-base font-extrabold">
+                <i data-lucide="copy" class="h-4 w-4 text-teal-600"></i>바로 복사해서 써보는 실습 프롬프트
+              </h4>
+              <div class="space-y-3">
+                ${activeP.prompts.map(pr => `
+                  <div class="rounded-xl p-4 muted-surface">
+                    <div class="mb-2 flex items-center justify-between gap-2">
+                      <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${escapeHtml(pr.label)}</span>
+                      <button type="button" data-copy-raw="${escapeHtml(pr.text)}" class="btn-copy-raw inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-600 dark:bg-indigo-600">
+                        <i data-lucide="clipboard" class="h-3 w-3"></i>복사
+                      </button>
+                    </div>
+                    <p class="text-sm leading-relaxed">${escapeHtml(pr.text)}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-5 lg:col-span-4">
+            <div class="rounded-2xl p-5 card-surface">
+              <h4 class="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
+                <i data-lucide="check-circle-2" class="h-4 w-4"></i>이 교시 완료 기준
+              </h4>
+              <p class="text-sm leading-relaxed sub-text">${escapeHtml(activeP.checkpoint)}</p>
+            </div>
+
+            <div class="rounded-2xl p-5 card-surface">
+              <h4 class="mb-2.5 flex items-center gap-1.5 text-sm font-extrabold text-rose-600 dark:text-rose-400">
+                <i data-lucide="alert-triangle" class="h-4 w-4"></i>자주 하는 실수 &amp; 예방법
+              </h4>
+              <ul class="space-y-2.5 text-sm leading-relaxed sub-text">
+                ${activeP.mistakes.map(m => `<li class="flex items-start gap-2"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500"></span><span>${escapeHtml(m)}</span></li>`).join("")}
+              </ul>
+            </div>
+
+            <div class="rounded-2xl p-5 card-surface">
+              <h4 class="mb-3 flex items-center gap-1.5 text-sm font-extrabold">
+                <i data-lucide="youtube" class="h-4 w-4 text-red-600"></i>근거 참고 영상 (8편)
+              </h4>
+              <div class="space-y-2.5">
+                ${APPENDIX_VIDEOS.map(v => `
+                  <a href="${v.url}" target="_blank" rel="noopener noreferrer" class="block rounded-xl p-3 muted-surface transition hover:ring-1 hover:ring-indigo-400">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-950/60 dark:text-red-300">${escapeHtml(v.tool)}</span>
+                      <span class="text-[11px] sub-text">${escapeHtml(v.channel)}</span>
+                    </div>
+                    <div class="mt-1 text-xs font-bold leading-snug text-indigo-700 dark:text-indigo-300">${escapeHtml(v.title)}</div>
+                    <p class="mt-1 text-[11px] leading-relaxed sub-text">${escapeHtml(v.keyPoint)}</p>
+                  </a>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      updateProgress();
+      renderNav();
+      if (state.activeTab === "curriculum") renderCurriculum();
+      if (state.activeTab === "setup") renderSetup();
+      if (state.activeTab === "prompts") renderPrompts();
+      if (state.activeTab === "faq") renderFaq();
+      if (state.activeTab === "appendix") renderAppendix();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function toggleTheme() {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle("dark", state.dark);
+      saveState();
+      renderAll();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      renderAll();
+
+      document.addEventListener("change", (e) => {
+        if (e.target && e.target.id === "import-file-input" && e.target.files && e.target.files[0]) {
+          handleImportFile(e.target.files[0]);
+        }
+      });
+      document.getElementById("btn-theme").addEventListener("click", toggleTheme);
+      document.getElementById("btn-pm-close").addEventListener("click", closePromptModal);
+      document.getElementById("btn-pm-cancel").addEventListener("click", closePromptModal);
+      document.getElementById("prompt-modal").addEventListener("click", (e) => {
+        if (e.target.id === "prompt-modal") closePromptModal();
+      });
+      document.getElementById("btn-pm-reset").addEventListener("click", () => {
+        const id = document.getElementById("pm-id").value;
+        if (id && state.editedPrompts[id]) {
+          delete state.editedPrompts[id];
+          saveState();
+          closePromptModal();
+          renderAll();
+          showToast("기본 프롬프트로 복원되었습니다.");
+        }
+      });
+      document.getElementById("prompt-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const id = document.getElementById("pm-id").value;
+        const isBuiltin = document.getElementById("pm-is-builtin").value === "true";
+        const day = Number(document.getElementById("pm-day").value);
+        const periodNum = document.getElementById("pm-period").value;
+        const category = document.getElementById("pm-category").value;
+        const label = document.getElementById("pm-label").value.trim();
+        const text = document.getElementById("pm-text").value.trim();
+        const tip = document.getElementById("pm-tip").value.trim();
+        const errEl = document.getElementById("pm-error");
+
+        if (!label || !text) {
+          errEl.textContent = "프롬프트 제목과 내용을 모두 입력해 주세요.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        if (id && isBuiltin) {
+          state.editedPrompts[id] = { category, label, text, tip };
+          showToast("프롬프트가 수정되었습니다.");
+        } else if (id) {
+          const idx = state.customPrompts.findIndex(cp => cp.id === id);
+          if (idx >= 0) {
+            state.customPrompts[idx] = { id, day, periodNum, category, label, text, tip };
+          }
+          showToast("프롬프트가 수정되었습니다.");
+        } else {
+          const newId = "custom_" + Date.now();
+          state.customPrompts.unshift({ id: newId, day, periodNum, category, label, text, tip });
+          showToast("새 프롬프트가 추가되었습니다!");
+        }
+        saveState();
+        closePromptModal();
+        renderAll();
+      });
+      document.getElementById("btn-theme-desktop").addEventListener("click", toggleTheme);
+
+      const searchInput = document.getElementById("search-input");
+      const clearBtn = document.getElementById("btn-clear-search");
+      searchInput.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value;
+        clearBtn.classList.toggle("hidden", !state.searchQuery);
+        renderAll();
+      });
+      clearBtn.addEventListener("click", () => {
+        state.searchQuery = "";
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        renderAll();
+      });
+      document.getElementById("btn-reset-search").addEventListener("click", () => {
+        state.searchQuery = "";
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        renderAll();
+      });
+
+      document.addEventListener("click", (e) => {
+        const navBtn = e.target.closest(".nav-tab");
+        if (navBtn) {
+          state.activeTab = navBtn.dataset.tab;
+          saveState();
+          renderAll();
+          return;
+        }
+        const dayBtn = e.target.closest(".day-card");
+        if (dayBtn) {
+          state.activeDay = Number(dayBtn.dataset.day);
+          const dayObj = COURSE_DATA.find(d => d.day === state.activeDay);
+          if (dayObj) state.activePeriodId = dayObj.periods[0].id;
+          saveState();
+          renderAll();
+          return;
+        }
+        const periodBtn = e.target.closest(".period-btn");
+        if (periodBtn) {
+          state.activePeriodId = periodBtn.dataset.period;
+          saveState();
+          renderAll();
+          return;
+        }
+        const togglePeriodBtn = e.target.closest("#btn-toggle-period");
+        if (togglePeriodBtn) {
+          const pid = togglePeriodBtn.dataset.id;
+          if (state.completedPeriods.includes(pid)) {
+            state.completedPeriods = state.completedPeriods.filter(id => id !== pid);
+          } else {
+            state.completedPeriods.push(pid);
+            showToast("교시 완료로 기록되었습니다!");
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+        const stepBtn = e.target.closest(".step-toggle");
+        if (stepBtn) {
+          const sid = stepBtn.dataset.step;
+          if (state.completedSteps.includes(sid)) {
+            state.completedSteps = state.completedSteps.filter(id => id !== sid);
+          } else {
+            state.completedSteps.push(sid);
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+        const setupBtn = e.target.closest(".setup-toggle");
+        if (setupBtn) {
+          const sid = setupBtn.dataset.setup;
+          if (state.completedSetup.includes(sid)) {
+            state.completedSetup = state.completedSetup.filter(id => id !== sid);
+          } else {
+            state.completedSetup.push(sid);
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+        const copyPromptBtn = e.target.closest(".btn-copy-prompt");
+        if (copyPromptBtn) {
+          const key = copyPromptBtn.dataset.copyPrompt;
+          const [pid, idxStr] = key.split("_");
+          const idx = Number(idxStr);
+          for (const d of COURSE_DATA) {
+            const found = d.periods.find(item => item.id === pid);
+            if (found && found.prompts[idx]) {
+              const textToCopy = state.editedPrompts[key]?.text || found.prompts[idx].text;
+              copyText(textToCopy, "프롬프트가 복사되었습니다. Copilot Chat에 붙여넣으세요!");
+              break;
+            }
+          }
+          return;
+        }
+        if (e.target.closest("#btn-export-prompts")) {
+          exportPromptsData();
+          return;
+        }
+        if (e.target.closest("#btn-import-prompts")) {
+          const fileInput = document.getElementById("import-file-input");
+          if (fileInput) {
+            fileInput.value = "";
+            fileInput.click();
+          }
+          return;
+        }
+        if (e.target.closest("#btn-open-add-prompt")) {
+          openPromptModal("add");
+          return;
+        }
+        const editBtn = e.target.closest(".btn-edit-prompt");
+        if (editBtn) {
+          openPromptModal("edit", editBtn.dataset.editPrompt);
+          return;
+        }
+        const delBtn = e.target.closest(".btn-delete-prompt");
+        if (delBtn) {
+          const idToDel = delBtn.dataset.deletePrompt;
+          state.customPrompts = state.customPrompts.filter(cp => cp.id !== idToDel);
+          saveState();
+          renderAll();
+          showToast("프롬프트가 삭제되었습니다.");
+          return;
+        }
+        const copyRawBtn = e.target.closest(".btn-copy-raw");
+        if (copyRawBtn) {
+          copyText(copyRawBtn.dataset.copyRaw, "클립보드에 복사되었습니다!");
+          return;
+        }
+        const apPeriodBtn = e.target.closest(".appendix-period-btn");
+        if (apPeriodBtn) {
+          state.activeAppendixPeriod = apPeriodBtn.dataset.appendixPeriod;
+          saveState();
+          renderAll();
+          return;
+        }
+        const apStepBtn = e.target.closest(".appendix-step-toggle");
+        if (apStepBtn) {
+          const sid = apStepBtn.dataset.appendixStep;
+          if (state.completedAppendixSteps.includes(sid)) {
+            state.completedAppendixSteps = state.completedAppendixSteps.filter(id => id !== sid);
+          } else {
+            state.completedAppendixSteps.push(sid);
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+        const pFilterBtn = e.target.closest(".pfilter-btn");
+        if (pFilterBtn) {
+          state.promptFilterDay = pFilterBtn.dataset.pfilter;
+          saveState();
+          renderAll();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
