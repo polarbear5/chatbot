@@ -1,0 +1,14 @@
+{
+  "python-envs.defaultEnvManager": "ms-python.python:conda",
+  "python-envs.defaultPackageManager": "ms-python.python:conda",
+  "terminal.integrated.profiles.windows": {
+    "Conda (chatbot)": {
+      "path": "C:\\Windows\\System32\\cmd.exe",
+      "args": [
+        "/K",
+        "C:\\Users\\admin\\anaconda3\\condabin\\conda.bat activate base"
+      ]
+    }
+  },
+  "terminal.integrated.defaultProfile.windows": "Conda (chatbot)"
+}

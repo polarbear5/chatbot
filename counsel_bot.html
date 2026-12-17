@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>진로·학업 상담</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202b3c;background:#f3f6fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:32px}
+.layout{max-width:1180px;min-height:calc(100vh - 64px);margin:auto;display:grid;grid-template-columns:320px 1fr;gap:22px}
+aside,main{background:#fff;border:1px solid #e3e9f2;border-radius:20px;box-shadow:0 12px 35px #263b5810}
+aside{padding:26px;display:flex;flex-direction:column;gap:16px}main{padding:26px;display:flex;flex-direction:column;min-height:680px}
+h1{font-size:21px;margin:0 0 4px}h2{font-size:20px;margin:0}.sub{color:#718096;font-size:13px;margin:0 0 4px}
+label{font-size:13px;font-weight:650;display:grid;gap:7px}input,textarea{width:100%;font:inherit;font-size:14px;border:1px solid #dce3ed;border-radius:10px;padding:11px 12px;outline:none}
+input:focus,textarea:focus{border-color:#6179e8;box-shadow:0 0 0 3px #6179e81c}textarea{resize:vertical;min-height:72px}
+button{font:inherit;font-size:14px;font-weight:650;border:0;border-radius:10px;padding:11px 15px;cursor:pointer;background:#536de0;color:#fff}
+button:hover{filter:brightness(.96)}button:disabled{opacity:.6;cursor:wait}.secondary{background:#eef1ff;color:#455bc6;padding:8px 12px;font-size:13px}
+.status{min-height:18px;color:#62718a;font-size:12px}.lookup{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.lookup button{height:42px}.chat{flex:1;overflow:auto;min-height:340px;margin:22px 0 14px;padding:18px;background:#f7f9fc;border-radius:14px;display:flex;flex-direction:column;gap:13px}
+.bubble{max-width:82%;padding:12px 15px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}
+.user{align-self:flex-end;background:#536de0;color:white;border-bottom-right-radius:4px}.assistant{align-self:flex-start;background:white;border:1px solid #e5eaf2;border-bottom-left-radius:4px}
+.stamp{display:block;font-size:11px;opacity:.65;margin-top:5px}.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.composer{display:flex;gap:10px}.composer input{flex:1}.composer button{min-width:76px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:760px){body{padding:14px}.layout{grid-template-columns:1fr;min-height:0}main{min-height:70vh}aside{gap:12px}.bubble{max-width:94%}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+<div><h1>나의 진로 프로필</h1><p class="sub">프로필을 바탕으로 맞춤 상담을 받아보세요.</p></div>
+<div class="lookup"><label>학번<input id="studentId" inputmode="numeric" placeholder="학번 입력"></label><button id="lookupStudent" type="button">조회</button></div>
+<label>학반<input id="className" placeholder="예: 1학년 3반"></label>
+<label>이름<input id="studentName" placeholder="이름"></label>
+<label>희망 학과<input id="major" placeholder="예: 심리학과"></label>
+<label>강점 과목<input id="strengths" placeholder="예: 국어, 생명과학"></label>
+<label>세특 / 동아리 키워드<textarea id="keywords" placeholder="관심 주제나 활동 키워드"></textarea></label>
+<label>현재 고민<textarea id="concern" placeholder="진로·학업 관련 고민을 적어주세요"></textarea></label>
+<button id="saveProfile">프로필 파일 저장</button><div id="profileStatus" class="status" role="status"></div>
+</aside>
+<main>
+<div class="top"><div><h2>진로·학업 상담</h2><p class="sub">궁금한 점을 편하게 질문해 주세요.</p></div><button id="download" class="secondary">상담 기록 텍스트 저장</button></div>
+<section id="chat" class="chat" aria-live="polite"></section>
+<div class="quick">
+<button class="secondary" data-question="내 프로필을 바탕으로 세특 주제와 구체적인 탐구 방향을 추천해줘.">세특 추천</button>
+<button class="secondary" data-question="희망 학과와 프로필에 맞는 면접 질문을 내고 답변 팁도 알려줘.">면접 질문</button>
+<button class="secondary" data-question="관심 분야와 희망 학과에 도움이 될 책을 추천하고 이유를 알려줘.">독서 추천</button>
+</div>
+<form id="form" class="composer"><input id="question" autocomplete="off" placeholder="질문을 입력하세요" required><button id="send">전송</button></form>
+<div id="chatStatus" class="status" role="status"></div>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id), chat=$("chat"), messages=[];
+let activeStudentId="";
+async function api(url,options){const r=await fetch(url,options);const d=await r.json();if(!r.ok)throw Error(d.error||`요청 실패 (${r.status})`);return d}
+function addMessage(role,text,time=""){const el=document.createElement("div");el.className=`bubble ${role}`;el.textContent=text;if(time){const s=document.createElement("span");s.className="stamp";s.textContent=time;el.append(s)}chat.append(el);chat.scrollTop=chat.scrollHeight}
+function profile(){return{student_id:$("studentId").value.trim(),class_name:$("className").value.trim(),name:$("studentName").value.trim(),desired_major:$("major").value.trim(),strengths:$("strengths").value.trim(),keywords:$("keywords").value.trim(),concern:$("concern").value.trim()}}
+function resetStudentFields(){for(const id of ["className","studentName","major","strengths","keywords","concern"])$(id).value="";messages.length=0;chat.replaceChildren()}
+async function loadStudent(){const id=$("studentId").value.trim(),status=$("profileStatus");if(!id){status.textContent="학번을 입력해 주세요.";return}status.textContent="학생 정보를 조회하고 있습니다…";try{const query=`?student_id=${encodeURIComponent(id)}`;const [p,h]=await Promise.all([api(`/api/profile${query}`),api(`/api/history${query}`)]);resetStudentFields();if(p.found){$("className").value=p.class_name||"";$("studentName").value=p.name||"";$("major").value=p.desired_major||"";$("strengths").value=p.strengths||"";$("keywords").value=p.keywords||"";$("concern").value=p.concern||""}activeStudentId=id;if(h.length)h.forEach(m=>{addMessage("user",m.question,m.time);addMessage("assistant",m.answer);messages.push(m)});else addMessage("assistant",p.found?"안녕하세요! 진로와 학업에 대해 무엇이든 질문해 주세요.":"저장된 정보가 없습니다. 학생 정보를 입력한 뒤 저장하거나 상담을 시작해 주세요.");status.textContent=p.found?"저장된 학생 정보와 상담 기록을 불러왔습니다.":"저장된 학생 정보가 없습니다. 새 정보를 입력해 주세요."; $("chatStatus").textContent=""}catch(e){activeStudentId="";status.textContent=e.message}}
+async function saveStudentProfile(){const data=profile();if(!data.student_id)throw Error("학번을 입력해 주세요.");await api("/api/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})}
+$("studentId").addEventListener("input",()=>{if($("studentId").value.trim()!==activeStudentId){activeStudentId="";resetStudentFields();$("profileStatus").textContent="저장된 정보를 확인하려면 조회를 눌러 주세요.";$("chatStatus").textContent="학번을 조회한 뒤 상담을 시작해 주세요."}});
+$("lookupStudent").onclick=loadStudent;
+$("saveProfile").onclick=async()=>{const s=$("profileStatus");s.textContent="저장 중…";try{await saveStudentProfile();await loadStudent();s.textContent="학생 정보를 파일에 저장했습니다."}catch(e){s.textContent=e.message}};
+async function send(text){if(!text.trim())return;if(!$("studentId").value.trim()||activeStudentId!==$("studentId").value.trim()){ $("chatStatus").textContent="먼저 학번을 입력하고 조회해 주세요.";return}const btn=$("send"),status=$("chatStatus");$("question").value="";addMessage("user",text);btn.disabled=true;status.textContent="답변을 생성하고 있습니다…";const pending=document.createElement("div");pending.className="bubble assistant";pending.textContent="답변 작성 중…";chat.append(pending);try{await saveStudentProfile();const d=await api("/api/counsel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_id:activeStudentId,question:text})});pending.remove();addMessage("assistant",d.answer);messages.push({question:text,answer:d.answer,time:new Date().toLocaleString("ko-KR")});status.textContent=""}catch(e){pending.remove();addMessage("assistant",`오류: ${e.message}`);status.textContent="요청에 실패했습니다."}finally{btn.disabled=false;$("question").focus()}}
+$("form").onsubmit=e=>{e.preventDefault();send($("question").value)};document.querySelectorAll("[data-question]").forEach(b=>b.onclick=()=>send(b.dataset.question));
+$("download").onclick=()=>{const text=messages.map(m=>`[${m.time||""}]\n질문: ${m.question}\n답변: ${m.answer}`).join("\n\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text||"상담 기록이 없습니다."],{type:"text/plain;charset=utf-8"}));a.download="counsel_history.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+addMessage("assistant","학번을 입력하고 조회하면 저장된 학생 정보와 상담 기록을 불러옵니다.");
+</script>
+</body>
+</html>
