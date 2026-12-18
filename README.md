@@ -38,7 +38,7 @@ teacher_password = "충분히_긴_교사_비밀번호"
 ```
 
 - `url`: Supabase 프로젝트의 Project URL입니다.
-- `service_role_key`: Supabase의 `service_role` 키입니다. `anon` 또는 publishable 키가 아닙니다.
+- `service_role_key`: 서버에서만 사용하는 Supabase `service_role` 키입니다. 새 키 체계에서는 `sb_secret_` 키를 사용할 수 있습니다. `anon` 또는 `sb_publishable_` 키는 사용할 수 없습니다.
 - `teacher_password`: 앱에 로그인할 때 사용할 공용 교사 비밀번호입니다.
 - OpenRouter 키는 기존과 같이 `[openrouter]`에 둡니다.
 
@@ -71,5 +71,6 @@ python migrate_existing.py
 
 - **Secrets 설정 오류**: 섹션 이름과 키 이름이 예시와 같은지 확인하고, 모든 실제 값을 입력했는지 확인합니다.
 - **테이블을 찾을 수 없음**: Supabase SQL Editor에서 [supabase_schema.sql](./supabase_schema.sql)을 실행했는지 확인합니다.
-- **권한 오류**: 앱과 이전 스크립트에는 `anon` 키가 아닌 `service_role` 키가 필요합니다. 키가 노출되었다면 Supabase에서 교체하세요.
+- **`permission denied ... current role (anon)` 권한 오류**: 요청이 `anon` 역할로 처리되고 있다는 뜻입니다. Cloud Secrets의 `[supabase] service_role_key`가 `service_role` 또는 서버용 `sb_secret_` 키인지 확인하고, Project URL과 키가 같은 Supabase 프로젝트의 것인지 확인하세요. Secrets를 저장한 뒤 앱을 다시 시작하세요. 오류 힌트에 `GRANT ... TO anon`이 나오더라도 실행하지 마세요. 그러면 학생 정보가 공개 역할에 노출될 수 있습니다.
+- **다른 권한 오류**: `service_role_key`를 확인하고, 해당 프로젝트의 SQL Editor에서 [supabase_schema.sql](./supabase_schema.sql)을 실행했는지 확인하세요. 키가 노출되었다면 Supabase에서 교체하세요.
 - **기록이 보이지 않음**: 이전한 학생의 학번과 조회한 학번이 일치하는지 확인합니다.

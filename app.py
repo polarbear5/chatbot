@@ -52,6 +52,18 @@ def stream_answer(api_key: str, model: str, messages: list[dict[str, str]]):
                 yield content
 
 
+def supabase_error_message(error: APIError | httpx.HTTPError) -> str:
+    if isinstance(error, APIError) and error.code == "42501":
+        return (
+            "Supabase 권한 오류(42501)입니다. Streamlit Cloud Secrets의 "
+            "[supabase] service_role_key가 서버용 service_role/secret 키인지, "
+            "Project URL이 같은 프로젝트를 가리키는지 확인하세요. "
+            "supabase_schema.sql을 적용했는지도 확인하고, anon 역할에 권한을 부여하지 마세요. "
+            f"원본 오류: {error}"
+        )
+    return str(error)
+
+
 st.set_page_config(page_title="학생 진로·학업 상담", page_icon="📚")
 st.title("학생 진로·학업 상담")
 
@@ -143,7 +155,7 @@ with st.sidebar:
                         )
                 st.rerun()
             except (APIError, httpx.HTTPError) as error:
-                st.error(f"Supabase 조회 실패: {error}")
+                st.error(f"Supabase 조회 실패: {supabase_error_message(error)}")
 
     if st.session_state.active_student_id:
         st.caption(f"선택된 학번: {st.session_state.active_student_id}")
@@ -179,7 +191,7 @@ with st.sidebar:
                     st.session_state.profile_saved = True
                     st.success("학생 정보를 Supabase에 저장했습니다.")
                 except (APIError, httpx.HTTPError) as error:
-                    st.error(f"학생 정보 저장 실패: {error}")
+                    st.error(f"학생 정보 저장 실패: {supabase_error_message(error)}")
 
     if st.button("로그아웃"):
         st.session_state.clear()
@@ -257,4 +269,7 @@ else:
                             }
                         ).execute()
                     except (APIError, httpx.HTTPError) as error:
-                        st.error(f"답변은 생성됐지만 기록 저장에 실패했습니다: {error}")
+                        st.error(
+                            "답변은 생성됐지만 기록 저장에 실패했습니다: "
+                            f"{supabase_error_message(error)}"
+                        )
