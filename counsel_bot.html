@@ -7,19 +7,28 @@
 <style>
 :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202b3c;background:#f3f6fb;font-synthesis:none}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:32px}
-.layout{max-width:1180px;min-height:calc(100vh - 64px);margin:auto;display:grid;grid-template-columns:320px 1fr;gap:22px}
-aside,main{background:#fff;border:1px solid #e3e9f2;border-radius:20px;box-shadow:0 12px 35px #263b5810}
-aside{padding:26px;display:flex;flex-direction:column;gap:16px}main{padding:26px;display:flex;flex-direction:column;min-height:680px}
+.layout{max-width:1180px;height:calc(100vh - 64px);min-height:680px;margin:auto;display:grid;grid-template-columns:320px 1fr;grid-template-rows:minmax(0,1fr);gap:22px}
+aside,main{min-height:0;background:#fff;border:1px solid #e3e9f2;border-radius:20px;box-shadow:0 12px 35px #263b5810}
+aside{padding:26px;display:flex;flex-direction:column;gap:16px}main{padding:26px;display:flex;flex-direction:column}
 h1{font-size:21px;margin:0 0 4px}h2{font-size:20px;margin:0}.sub{color:#718096;font-size:13px;margin:0 0 4px}
 label{font-size:13px;font-weight:650;display:grid;gap:7px}input,textarea{width:100%;font:inherit;font-size:14px;border:1px solid #dce3ed;border-radius:10px;padding:11px 12px;outline:none}
 input:focus,textarea:focus{border-color:#6179e8;box-shadow:0 0 0 3px #6179e81c}textarea{resize:vertical;min-height:72px}
 button{font:inherit;font-size:14px;font-weight:650;border:0;border-radius:10px;padding:11px 15px;cursor:pointer;background:#536de0;color:#fff}
 button:hover{filter:brightness(.96)}button:disabled{opacity:.6;cursor:wait}.secondary{background:#eef1ff;color:#455bc6;padding:8px 12px;font-size:13px}
-.status{min-height:18px;color:#62718a;font-size:12px}.lookup{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.lookup button{height:42px}.chat{flex:1;overflow:auto;min-height:340px;margin:22px 0 14px;padding:18px;background:#f7f9fc;border-radius:14px;display:flex;flex-direction:column;gap:13px}
+.status{min-height:18px;color:#62718a;font-size:12px}.lookup{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.lookup button{height:42px}.chat{flex:1;overflow-y:auto;min-height:0;margin:22px 0 14px;padding:18px;background:#f7f9fc;border-radius:14px;display:flex;flex-direction:column;gap:13px}
 .bubble{max-width:82%;padding:12px 15px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-size:14px}
 .user{align-self:flex-end;background:#536de0;color:white;border-bottom-right-radius:4px}.assistant{align-self:flex-start;background:white;border:1px solid #e5eaf2;border-bottom-left-radius:4px}
 .stamp{display:block;font-size:11px;opacity:.65;margin-top:5px}.quick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.composer{display:flex;gap:10px}.composer input{flex:1}.composer button{min-width:76px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-@media(max-width:760px){body{padding:14px}.layout{grid-template-columns:1fr;min-height:0}main{min-height:70vh}aside{gap:12px}.bubble{max-width:94%}}
+.counsel-window{position:relative;isolation:isolate}
+.counsel-window::after{content:"";position:absolute;z-index:10;top:50%;left:50%;width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#fff 0 18%,#536de0 18% 100%);opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(0) rotate(0deg)}
+.counsel-window.animate,.counsel-window.waiting{animation:counsel-window-fold 1.2s ease-in-out}
+.counsel-window.waiting{animation-iteration-count:infinite}
+.counsel-window.animate::after,.counsel-window.waiting::after{animation:counsel-square 1.2s ease-in-out}
+.counsel-window.waiting::after{animation-iteration-count:infinite}
+@keyframes counsel-window-fold{0%,100%{clip-path:inset(0 round 20px);background:#fff}35%,60%{clip-path:inset(calc(50% - 22px) calc(50% - 22px) round 12px);background:#536de0}}
+@keyframes counsel-square{0%,20%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(0deg)}35%,60%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(360deg)}75%,100%{opacity:0;transform:translate(-50%,-50%) scale(0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.counsel-window.animate,.counsel-window.waiting{animation:none}}
+@media(max-width:760px){body{padding:14px}.layout{height:auto;min-height:0;grid-template-columns:1fr;grid-template-rows:auto}main{height:70vh;min-height:560px}aside{gap:12px}.bubble{max-width:94%}}
 </style>
 </head>
 <body>
@@ -35,7 +44,7 @@ button:hover{filter:brightness(.96)}button:disabled{opacity:.6;cursor:wait}.seco
 <label>현재 고민<textarea id="concern" placeholder="진로·학업 관련 고민을 적어주세요"></textarea></label>
 <button id="saveProfile">프로필 파일 저장</button><div id="profileStatus" class="status" role="status"></div>
 </aside>
-<main>
+<main id="counselWindow" class="counsel-window">
 <div class="top"><div><h2>진로·학업 상담</h2><p class="sub">궁금한 점을 편하게 질문해 주세요.</p></div><button id="download" class="secondary">상담 기록 텍스트 저장</button></div>
 <section id="chat" class="chat" aria-live="polite"></section>
 <div class="quick">
@@ -51,18 +60,20 @@ button:hover{filter:brightness(.96)}button:disabled{opacity:.6;cursor:wait}.seco
 const $=id=>document.getElementById(id), chat=$("chat"), messages=[];
 let activeStudentId="";
 async function api(url,options){const r=await fetch(url,options);const d=await r.json();if(!r.ok)throw Error(d.error||`요청 실패 (${r.status})`);return d}
+function animateWindow(waiting=false){const panel=$("counselWindow");panel.classList.remove("animate","waiting");void panel.offsetWidth;panel.classList.add(waiting?"waiting":"animate")}
+function stopWindowAnimation(){$("counselWindow").classList.remove("waiting")}
 function addMessage(role,text,time=""){const el=document.createElement("div");el.className=`bubble ${role}`;el.textContent=text;if(time){const s=document.createElement("span");s.className="stamp";s.textContent=time;el.append(s)}chat.append(el);chat.scrollTop=chat.scrollHeight}
 function profile(){return{student_id:$("studentId").value.trim(),class_name:$("className").value.trim(),name:$("studentName").value.trim(),desired_major:$("major").value.trim(),strengths:$("strengths").value.trim(),keywords:$("keywords").value.trim(),concern:$("concern").value.trim()}}
 function resetStudentFields(){for(const id of ["className","studentName","major","strengths","keywords","concern"])$(id).value="";messages.length=0;chat.replaceChildren()}
-async function loadStudent(){const id=$("studentId").value.trim(),status=$("profileStatus");if(!id){status.textContent="학번을 입력해 주세요.";return}status.textContent="학생 정보를 조회하고 있습니다…";try{const query=`?student_id=${encodeURIComponent(id)}`;const [p,h]=await Promise.all([api(`/api/profile${query}`),api(`/api/history${query}`)]);resetStudentFields();if(p.found){$("className").value=p.class_name||"";$("studentName").value=p.name||"";$("major").value=p.desired_major||"";$("strengths").value=p.strengths||"";$("keywords").value=p.keywords||"";$("concern").value=p.concern||""}activeStudentId=id;if(h.length)h.forEach(m=>{addMessage("user",m.question,m.time);addMessage("assistant",m.answer);messages.push(m)});else addMessage("assistant",p.found?"안녕하세요! 진로와 학업에 대해 무엇이든 질문해 주세요.":"저장된 정보가 없습니다. 학생 정보를 입력한 뒤 저장하거나 상담을 시작해 주세요.");status.textContent=p.found?"저장된 학생 정보와 상담 기록을 불러왔습니다.":"저장된 학생 정보가 없습니다. 새 정보를 입력해 주세요."; $("chatStatus").textContent=""}catch(e){activeStudentId="";status.textContent=e.message}}
+async function loadStudent(){const id=$("studentId").value.trim(),status=$("profileStatus");if(!id){status.textContent="학번을 입력해 주세요.";return}status.textContent="학생 정보를 조회하고 있습니다…";animateWindow();try{const query=`?student_id=${encodeURIComponent(id)}`;const [p,h]=await Promise.all([api(`/api/profile${query}`),api(`/api/history${query}`)]);resetStudentFields();if(p.found){$("className").value=p.class_name||"";$("studentName").value=p.name||"";$("major").value=p.desired_major||"";$("strengths").value=p.strengths||"";$("keywords").value=p.keywords||"";$("concern").value=p.concern||""}activeStudentId=id;if(h.length)h.forEach(m=>{addMessage("user",m.question,m.time);addMessage("assistant",m.answer);messages.push(m)});else addMessage("assistant",p.found?"안녕하세요! 진로와 학업에 대해 무엇이든 질문해 주세요.":"저장된 정보가 없습니다. 학생 정보를 입력한 뒤 저장하거나 상담을 시작해 주세요.");status.textContent=p.found?"저장된 학생 정보와 상담 기록을 불러왔습니다.":"저장된 학생 정보가 없습니다. 새 정보를 입력해 주세요."; $("chatStatus").textContent=""}catch(e){activeStudentId="";status.textContent=e.message}finally{stopWindowAnimation()}}
 async function saveStudentProfile(){const data=profile();if(!data.student_id)throw Error("학번을 입력해 주세요.");await api("/api/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})}
 $("studentId").addEventListener("input",()=>{if($("studentId").value.trim()!==activeStudentId){activeStudentId="";resetStudentFields();$("profileStatus").textContent="저장된 정보를 확인하려면 조회를 눌러 주세요.";$("chatStatus").textContent="학번을 조회한 뒤 상담을 시작해 주세요."}});
 $("lookupStudent").onclick=loadStudent;
 $("saveProfile").onclick=async()=>{const s=$("profileStatus");s.textContent="저장 중…";try{await saveStudentProfile();await loadStudent();s.textContent="학생 정보를 파일에 저장했습니다."}catch(e){s.textContent=e.message}};
-async function send(text){if(!text.trim())return;if(!$("studentId").value.trim()||activeStudentId!==$("studentId").value.trim()){ $("chatStatus").textContent="먼저 학번을 입력하고 조회해 주세요.";return}const btn=$("send"),status=$("chatStatus");$("question").value="";addMessage("user",text);btn.disabled=true;status.textContent="답변을 생성하고 있습니다…";const pending=document.createElement("div");pending.className="bubble assistant";pending.textContent="답변 작성 중…";chat.append(pending);try{await saveStudentProfile();const d=await api("/api/counsel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_id:activeStudentId,question:text})});pending.remove();addMessage("assistant",d.answer);messages.push({question:text,answer:d.answer,time:new Date().toLocaleString("ko-KR")});status.textContent=""}catch(e){pending.remove();addMessage("assistant",`오류: ${e.message}`);status.textContent="요청에 실패했습니다."}finally{btn.disabled=false;$("question").focus()}}
+async function send(text){if(!text.trim())return;if(!$("studentId").value.trim()||activeStudentId!==$("studentId").value.trim()){ $("chatStatus").textContent="먼저 학번을 입력하고 조회해 주세요.";return}const btn=$("send"),status=$("chatStatus");$("question").value="";addMessage("user",text);btn.disabled=true;status.textContent="답변을 생성하고 있습니다…";animateWindow(true);const pending=document.createElement("div");pending.className="bubble assistant";pending.textContent="답변 작성 중…";chat.append(pending);chat.scrollTop=chat.scrollHeight;try{await saveStudentProfile();const d=await api("/api/counsel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({student_id:activeStudentId,question:text})});pending.remove();addMessage("assistant",d.answer);messages.push({question:text,answer:d.answer,time:new Date().toLocaleString("ko-KR")});status.textContent=""}catch(e){pending.remove();addMessage("assistant",`오류: ${e.message}`);status.textContent="요청에 실패했습니다."}finally{stopWindowAnimation();btn.disabled=false;$("question").focus()}}
 $("form").onsubmit=e=>{e.preventDefault();send($("question").value)};document.querySelectorAll("[data-question]").forEach(b=>b.onclick=()=>send(b.dataset.question));
 $("download").onclick=()=>{const text=messages.map(m=>`[${m.time||""}]\n질문: ${m.question}\n답변: ${m.answer}`).join("\n\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text||"상담 기록이 없습니다."],{type:"text/plain;charset=utf-8"}));a.download="counsel_history.txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-addMessage("assistant","학번을 입력하고 조회하면 저장된 학생 정보와 상담 기록을 불러옵니다.");
+addMessage("assistant","학번을 입력하고 조회하면 저장된 학생 정보와 상담 기록을 불러옵니다.");animateWindow();
 </script>
 </body>
 </html>

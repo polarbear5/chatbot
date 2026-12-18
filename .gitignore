@@ -1,0 +1,7 @@
+.streamlit/secrets.toml
+student_profile.json
+counsel_history.json
+__pycache__/
+*.py[cod]
+.venv/
+venv/

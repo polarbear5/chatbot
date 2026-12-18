@@ -1,6 +1,6 @@
 import json
 import os
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
@@ -197,4 +197,4 @@ class CounselHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print("Serving on http://localhost:8000")
-    HTTPServer(("", 8000), CounselHandler).serve_forever()
+    ThreadingHTTPServer(("", 8000), CounselHandler).serve_forever()
